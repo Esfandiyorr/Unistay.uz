@@ -1,8 +1,9 @@
 import { languages } from './i18n.js';
+import { messageTopics } from './contact.js';
 import { tourTextLimits, translatedTourFields } from './tour-text.js';
 import { alert, categoryNames, escapeHtml, icon, layout, money, statusNames } from './views.js';
 
-const sections = { turlar: 'Turpaketlar', bronlar: 'Bronlar', tolov: 'To‘lov sozlamalari' };
+const sections = { turlar: 'Turpaketlar', bronlar: 'Bronlar', murojaatlar: 'Murojaatlar', tolov: 'To‘lov sozlamalari' };
 
 function adminShell(title, active, body, { showNew = false, notice } = {}) {
   return layout(`${title} — Unistay admin`, `
@@ -173,5 +174,47 @@ export function adminPayment({ values = {}, notice, error } = {}) {
         <button class="button button--primary" type="submit">${icon('check')} Saqlash</button>
       </form>
     </article>
+  `, { notice });
+}
+
+const dateTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short' });
+
+function messageRow(item, page) {
+  const reply = item.reply_to.includes('@')
+    ? `<a href="mailto:${escapeHtml(item.reply_to)}">${escapeHtml(item.reply_to)}</a>`
+    : `<a href="tel:${escapeHtml(item.reply_to.replace(/[^+\d]/g, ''))}">${escapeHtml(item.reply_to)}</a>`;
+  return `<li class="admin-booking admin-message${item.handled ? ' is-handled' : ''}">
+    <div>
+      <div class="inline-tags">
+        <span class="tag">${escapeHtml(messageTopics[item.topic] ?? item.topic)}</span>
+        <span class="tag ${item.handled ? 'state--confirmed' : 'state--pending'}">${item.handled ? 'Javob berilgan' : 'Yangi'}</span>
+      </div>
+      <p class="admin-message-text">${escapeHtml(item.message)}</p>
+      <p>${dateTime.format(new Date(item.created_at))} · ${escapeHtml(item.language.toUpperCase())}</p>
+    </div>
+    <div class="admin-customer">
+      <strong>${escapeHtml(item.name)}</strong>
+      ${reply}
+    </div>
+    <form class="update-booking" method="post" action="/admin/murojaatlar/${item.id}">
+      <input type="hidden" name="page" value="${page}">
+      <label class="checkbox"><input type="checkbox" name="handled" ${item.handled ? 'checked' : ''}> Javob berildi</label>
+      <button class="button button--outline" type="submit">Saqlash</button>
+    </form>
+  </li>`;
+}
+
+export function adminMessages(messages, { page, hasNext, notice }) {
+  return adminShell('Murojaatlar', 'murojaatlar', `
+    <div class="admin-panel">
+      <h2>Murojaat, savol va takliflar</h2>
+      <p>Saytdagi aloqa formasi orqali yuborilgan xabarlar. Yangilari tepada turadi.</p>
+      ${messages.length ? `<ul class="admin-booking-list">${messages.map((item) => messageRow(item, page)).join('')}</ul>`
+        : '<p>Hozircha murojaatlar yo‘q.</p>'}
+      <nav class="pagination" aria-label="Murojaatlar sahifalari">
+        ${page > 1 ? `<a class="button button--outline" href="/admin?bolim=murojaatlar&amp;sahifa=${page - 1}">${icon('back')} Oldingi</a>` : ''}
+        ${hasNext ? `<a class="button button--outline" href="/admin?bolim=murojaatlar&amp;sahifa=${page + 1}">Keyingi ${icon('arrow')}</a>` : ''}
+      </nav>
+    </div>
   `, { notice });
 }

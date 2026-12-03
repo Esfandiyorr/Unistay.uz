@@ -3,7 +3,8 @@ import { bookingTitle, localizeTour, tourTextLimits, translatedTourFields } from
 import { assets } from 'unistay:assets';
 import { ensureCatalog } from './catalog.js';
 import { cloudflareAdminAccessError } from './admin-access.js';
-import { adminBookings, adminPayment, adminTourForm, adminTours } from './admin-views.js';
+import { adminBookings, adminMessages, adminPayment, adminTourForm, adminTours } from './admin-views.js';
+import { messageLimits, messageTopics } from './contact.js';
 import { bookingResult, catalogCategories, categoryNames, home, infoPage, lookupPage, placesCatalog, statusNames, tourDetail } from './views.js';
 
 const MAX_PHOTO = 5 * 1024 * 1024;
@@ -263,6 +264,39 @@ async function savePayment(db, form) {
   return redirect('/admin?bolim=tolov&saqlandi=1');
 }
 
+async function homePage(db, url, language, contactState, status = 200) {
+  await ensureCatalog(db);
+  const requested = url.searchParams.get('tur');
+  const category = inEnum(catalogCategories, requested) ? requested : 'domestic';
+  const tours = await list(db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort_order, created_at DESC'));
+  return html(home(tours.map((tour) => localizeTour(tour, language)), category, language, contactState), status);
+}
+
+async function saveMessage(db, url, form, language) {
+  const values = {
+    topic: clean(form, 'topic', 12),
+    name: clean(form, 'name', messageLimits.name),
+    reply_to: clean(form, 'reply_to', messageLimits.reply),
+    message: clean(form, 'message', messageLimits.message),
+  };
+  // Bots fill the hidden field; answer as if it worked and store nothing.
+  if (clean(form, 'website', 200)) return redirect(localizedPath('/?yuborildi=1#aloqa', language));
+  const replyIsEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.reply_to);
+  const replyDigits = values.reply_to.replace(/\D/g, '').length;
+  let error;
+  if (!inEnum(messageTopics, values.topic)) error = 'Murojaat turini tanlang.';
+  else if (values.name.length < 2 || values.name.length > messageLimits.name) error = 'Ismingizni kiriting.';
+  else if (values.reply_to.length > messageLimits.reply || !(replyIsEmail || (replyDigits >= 7 && replyDigits <= 15))) {
+    error = 'Telefon raqami yoki emailingizni kiriting.';
+  } else if (values.message.length < 10 || values.message.length > messageLimits.message) error = 'Xabar matnini yozing (10–2000 belgi).';
+  if (error) return homePage(db, url, language, { values, error }, 400);
+
+  await db.prepare(`
+    INSERT INTO contact_messages (topic, name, reply_to, message, language, created_at) VALUES (?, ?, ?, ?, ?, ?)
+  `).bind(values.topic, values.name, values.reply_to, values.message, language, new Date().toISOString()).run();
+  return redirect(localizedPath('/?yuborildi=1#aloqa', language));
+}
+
 function pageNumber(value) {
   return value && inRange(value, 1, 1000000) ? Number(value) : 1;
 }
@@ -284,6 +318,12 @@ async function adminRoute(env, url, form) {
   if (form) {
     if (collection === 'turlar' && ID_RE.test(id ?? '')) return saveTour(env, id, form);
     if (collection === 'tolov' && id === undefined) return savePayment(db, form);
+    if (collection === 'murojaatlar' && /^\d{1,12}$/.test(id ?? '')) {
+      const result = await db.prepare('UPDATE contact_messages SET handled = ? WHERE id = ?')
+        .bind(Number(form.has('handled')), Number(id)).run();
+      if (!result.meta.changes) return notFound('Bu murojaat topilmadi.');
+      return redirect(`/admin?bolim=murojaatlar&sahifa=${pageNumber(clean(form, 'page', 7))}&saqlandi=1`);
+    }
     if (collection === 'bronlar' && CODE_RE.test(id ?? '')) {
       const status = clean(form, 'status', 12);
       if (!inEnum(statusNames, status)) return html(infoPage('Holatni tanlang', 'Bron uchun mavjud holatlardan birini tanlang.', { admin: true }), 400);
@@ -305,6 +345,12 @@ async function adminRoute(env, url, form) {
   const section = url.searchParams.get('bolim');
   const notice = url.searchParams.has('saqlandi') ? 'O‘zgarishlar saqlandi.' : undefined;
   if (section === 'tolov') return html(adminPayment({ values: await paymentSettings(db) ?? {}, notice }));
+  if (section === 'murojaatlar') {
+    const page = pageNumber(url.searchParams.get('sahifa'));
+    const messages = await list(db.prepare('SELECT * FROM contact_messages ORDER BY handled, created_at DESC, id DESC LIMIT ? OFFSET ?')
+      .bind(PER_PAGE + 1, (page - 1) * PER_PAGE));
+    return html(adminMessages(messages.slice(0, PER_PAGE), { page, hasNext: messages.length > PER_PAGE, notice }));
+  }
   if (section === 'bronlar') {
     const page = pageNumber(url.searchParams.get('sahifa'));
     const bookings = await list(db.prepare('SELECT * FROM bookings ORDER BY created_at DESC, code DESC LIMIT ? OFFSET ?')
@@ -355,13 +401,8 @@ async function handle(request, env, ctx) {
   if (isAdmin) return adminRoute(env, url, form);
 
   const db = env.DB;
-  if (path === '/' && !form) {
-    await ensureCatalog(db);
-    const requested = url.searchParams.get('tur');
-    const category = inEnum(catalogCategories, requested) ? requested : 'domestic';
-    const tours = await list(db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort_order, created_at DESC'));
-    return html(home(tours.map((tour) => localizeTour(tour, language)), category, language));
-  }
+  if (path === '/' && !form) return homePage(db, url, language, { sent: url.searchParams.has('yuborildi') });
+  if (path === '/murojaat' && form) return saveMessage(db, url, form, language);
 
   if (path === '/joylar' && !form) return html(placesCatalog(language));
 

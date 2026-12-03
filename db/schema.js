@@ -47,3 +47,17 @@ export const settings = sqliteTable('site_settings', {
   key: text().primaryKey(),
   value: text().notNull(),
 });
+
+export const messages = sqliteTable('contact_messages', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  topic: text().notNull(),
+  name: text().notNull(),
+  reply_to: text().notNull(),
+  message: text().notNull(),
+  language: text().notNull(),
+  handled: integer({ mode: 'boolean' }).notNull().default(false),
+  created_at: text().notNull(),
+}, (table) => [
+  check('message_topic', sql`${table.topic} IN ('savol', 'taklif', 'murojaat')`),
+  index('messages_by_date').on(table.created_at),
+]);

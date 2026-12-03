@@ -1,5 +1,6 @@
 import { duration, languages, localizedPath, placesLanguages, translate } from './i18n.js';
 import { placeGroups } from './places.js';
+import { contact, messageLimits, messageTopics } from './contact.js';
 
 export const categoryNames = { domestic: 'Ichki turizm', international: 'Tashqi turizm' };
 export const catalogCategories = { ...categoryNames, guide: 'Gid xizmati' };
@@ -22,6 +23,10 @@ const iconPaths = {
   list: '<path d="M10 6h10M10 12h10M10 18h10M4 6h1m-1 6h1m-1 6h1"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>',
   landmark: '<path d="m3 9 9-5 9 5M4 20h16M6 16V9m4 7V9m4 7V9m4 7V9M4 16h16"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  message: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 10.5h7m-7 3h4"/>',
+  send: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z"/>',
 };
 
 export function escapeHtml(value = '') {
@@ -75,8 +80,8 @@ export function layout(title, body, { description, admin = false, language = 'uz
   <meta name="description" content="${escapeHtml(description || t('Unistay — Surxondaryo va xorij bo‘ylab turpaketlar va bronlash xizmati.'))}">
   <title>${escapeHtml(title)}</title>
   <link rel="icon" href="/assets/unistay.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/style.css?v=surxondaryo">
-  <script src="/assets/site.js?v=surxondaryo" defer></script>
+  <link rel="stylesheet" href="/assets/style.css?v=aloqa2">
+  <script src="/assets/site.js?v=aloqa2" defer></script>
 </head>
 <body>
   <a href="#asosiy" class="skip-link">${t('Asosiy mazmunga o‘tish')}</a>
@@ -87,6 +92,7 @@ export function layout(title, body, { description, admin = false, language = 'uz
         <a href="${href('/#turpaketlar')}">${t('Turpaketlar')}</a>
         <a href="${href('/joylar')}" ${current === '/joylar' ? 'aria-current="page"' : ''}>${t('Turistik joylar')}</a>
         <a href="${href('/#bronlash')}">${t('Bronlash tartibi')}</a>
+        <a href="${href('/#aloqa')}">${t('Aloqa')}</a>
       </nav>
       <div class="header-tools">
       ${admin ? '' : `<nav class="language-nav" aria-label="${t('Til')}">${languageNav}</nav>`}
@@ -99,11 +105,17 @@ export function layout(title, body, { description, admin = false, language = 'uz
   <main id="asosiy">${body}</main>
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <div>${brand(language)}<p>${t('Surxondaryo va xorij bo‘ylab sayohatlar.')}</p></div>
+      <div>${brand(language)}<p>${t('Surxondaryo va xorij bo‘ylab sayohatlar.')}</p>
+        <address class="footer-contact">
+          <a href="${contact.phoneHref}">${icon('phone')} ${contact.phone}</a>
+          <a href="mailto:${contact.email}">${icon('mail')} ${contact.email}</a>
+        </address>
+      </div>
       <nav aria-label="${t('Quyi menyu')}">
         <a href="${href('/#turpaketlar')}">${t('Turpaketlar')}</a>
         <a href="${href('/joylar')}">${t('Turistik joylar')}</a>
         <a href="${href('/bron-holati')}">${t('Bron holati')}</a>
+        <a href="${href('/#aloqa')}">${t('Aloqa')}</a>
         <a href="/admin" class="footer-admin">${icon('lock')} ${t('Admin panel')}</a>
       </nav>
     </div>
@@ -162,7 +174,48 @@ function guideCatalog(language) {
     <p class="catalog-note">${t('Gid tarifi 1–6 kishilik guruh uchun. Transport va kirish chiptalari alohida to‘lanadi.')}</p>`;
 }
 
-export function home(tours, category, language = 'uz') {
+function contactSection(language, { sent = false, values = {}, error } = {}) {
+  const t = (text) => translate(language, text);
+  const value = (name) => escapeHtml(values[name] ?? '');
+  return `
+    <section class="contact wrap" id="aloqa" aria-labelledby="contact-title">
+      <div class="contact-intro">
+        <p class="eyebrow"><span></span> ${t('MUROJAAT')}</p>
+        <h2 id="contact-title">${t('Murojaat, savol va takliflar')}</h2>
+        <p>${t('Savolingiz, taklifingiz yoki murojaatingiz bo‘lsa, qo‘ng‘iroq qiling, email yozing yoki shu formani yuboring. Tez orada javob beramiz.')}</p>
+        <div class="contact-cards">
+          <a class="contact-card" href="${contact.phoneHref}">
+            <span class="step-icon">${icon('phone')}</span>
+            <span><small>${t('Telefon')}</small><strong>${contact.phone}</strong><em>${t('Qo‘ng‘iroq qilish')} ${icon('arrow')}</em></span>
+          </a>
+          <a class="contact-card" href="mailto:${contact.email}?subject=Unistay">
+            <span class="step-icon">${icon('mail')}</span>
+            <span><small>${t('Email')}</small><strong>${contact.email}</strong><em>${t('Email yozish')} ${icon('arrow')}</em></span>
+          </a>
+        </div>
+      </div>
+      <div class="contact-form-card">
+        <h3>${icon('message')} ${t('Xabar yuborish')}</h3>
+        ${sent ? `<p class="notice" role="status">${icon('check')} ${t('Xabaringiz yuborildi. Rahmat! Tez orada siz bilan bog‘lanamiz.')}</p>` : ''}
+        <form method="post" action="${escapeHtml(localizedPath('/murojaat', language))}" class="contact-form">
+          ${alert(error && t(error))}
+          <fieldset class="topic-choice">
+            <legend>${t('Murojaat turi')}</legend>
+            ${Object.entries(messageTopics).map(([key, label]) => `<label><input type="radio" name="topic" value="${key}" ${(values.topic ?? 'savol') === key ? 'checked' : ''}><span>${t(label)}</span></label>`).join('')}
+          </fieldset>
+          <div class="form-grid">
+            <label>${t('Ismingiz')} <input required maxlength="${messageLimits.name}" name="name" autocomplete="name" value="${value('name')}"></label>
+            <label>${t('Telefon yoki email')} <input required maxlength="${messageLimits.reply}" name="reply_to" autocomplete="tel" placeholder="+998 90 123 45 67" value="${value('reply_to')}"></label>
+          </div>
+          <label>${t('Xabaringiz')} <textarea required minlength="10" maxlength="${messageLimits.message}" name="message" rows="5">${value('message')}</textarea></label>
+          <label class="visually-hidden" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+          <button class="button button--primary" type="submit">${t('Yuborish')} ${icon('send')}</button>
+        </form>
+      </div>
+    </section>`;
+}
+
+export function home(tours, category, language = 'uz', contactState = {}) {
   const t = (text) => translate(language, text);
   const current = category === 'domestic' ? '/' : `/?tur=${category}`;
   const categoryIcons = { domestic: 'mountain', international: 'globe', guide: 'compass' };
@@ -219,6 +272,7 @@ export function home(tours, category, language = 'uz') {
         </li>`).join('')}
       </ol>
     </section>
+    ${contactSection(language, contactState)}
   `, { language, current });
 }
 

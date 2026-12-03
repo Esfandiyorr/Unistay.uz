@@ -15,6 +15,20 @@
       "when": 1795027281423,
       "tag": "0001_localize_tours",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796318260435,
+      "tag": "0002_contact_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796318712273,
+      "tag": "0003_distinct_tour_images",
+      "breakpoints": true
     }
   ]
 }
