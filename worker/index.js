@@ -66,6 +66,38 @@ function assetResponse(request, pathname) {
   });
 }
 
+// The interactive Termez map is a standalone page (termiz-xarita/index.html). It loads Leaflet,
+// Google Fonts and map tiles from their public hosts, so it gets its own, wider policy.
+const MAP_PAGE = '/termiz-xarita/index.html';
+const MAP_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://unpkg.com",
+  "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com",
+  'font-src https://fonts.gstatic.com',
+  "img-src 'self' data: blob: https://unpkg.com https://tile.openstreetmap.org https://*.basemaps.cartocdn.com https://server.arcgisonline.com",
+  "connect-src 'self' https://router.project-osrm.org",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join('; ');
+
+function termezMap(request, url, path) {
+  if (path.startsWith('/termiz-xarita/images/')) return assetResponse(request, path);
+  if (path !== '/termiz-xarita' && path !== MAP_PAGE) return notFound();
+  // Relative photo paths (images/...) need the trailing slash.
+  if (url.pathname !== '/termiz-xarita/') return reply(null, 301, { Location: `/termiz-xarita/${url.search}` });
+  const page = assets[MAP_PAGE];
+  if (!page) return notFound();
+  return reply(page.text, 200, {
+    'Content-Type': page.type,
+    'Cache-Control': 'public, max-age=300',
+    // OpenStreetMap tile servers require a Referer header.
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Content-Security-Policy': MAP_POLICY,
+  });
+}
+
 async function mediaResponse(request, env, pathname) {
   const key = pathname.match(MEDIA_RE)?.[1];
   if (!key) return notFound();
@@ -370,6 +402,7 @@ async function handle(request, env, ctx) {
 
   if (method !== 'POST' && path.startsWith('/assets/')) return assetResponse(request, path);
   if (method !== 'POST' && path.startsWith('/media/')) return mediaResponse(request, env, path);
+  if (method !== 'POST' && (path === '/termiz-xarita' || path.startsWith('/termiz-xarita/'))) return termezMap(request, url, path);
 
   if (method === 'POST') {
     const origin = request.headers.get('Origin');

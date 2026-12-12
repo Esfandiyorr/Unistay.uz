@@ -1,5 +1,12 @@
 const messages = {
   "en": {
+    "Termiz interaktiv xaritasi": "Interactive map of Termez",
+    "6 ta tarixiy joy, yo‘l chizig‘i va soatma-soat sayohat rejasi bitta xaritada.": "6 historic sites, the route and an hour-by-hour plan on one map.",
+    "Xaritani ochish": "Open the map",
+    "Interaktiv xarita va sayohat rejasi": "Interactive map and travel plan",
+    "To‘liq ekranda ochish": "Open full screen",
+    "Interaktiv xaritada ko‘rish": "View on the interactive map",
+    "Joy, yo‘l va soatma-soat reja Termiz xaritasida.": "The site, the route and an hour-by-hour plan on the Termez map.",
     "Aloqa": "Contact",
     "MUROJAAT": "CONTACT",
     "Murojaat, savol va takliflar": "Questions and feedback",
@@ -143,6 +150,13 @@ const messages = {
     "Bir ozdan so‘ng qayta urinib ko‘ring.": "Try again in a moment."
   },
   "de": {
+    "Termiz interaktiv xaritasi": "Interaktive Karte von Termiz",
+    "6 ta tarixiy joy, yo‘l chizig‘i va soatma-soat sayohat rejasi bitta xaritada.": "6 historische Orte, die Route und ein Stundenplan auf einer Karte.",
+    "Xaritani ochish": "Karte öffnen",
+    "Interaktiv xarita va sayohat rejasi": "Interaktive Karte und Reiseplan",
+    "To‘liq ekranda ochish": "Im Vollbild öffnen",
+    "Interaktiv xaritada ko‘rish": "Auf der interaktiven Karte ansehen",
+    "Joy, yo‘l va soatma-soat reja Termiz xaritasida.": "Ort, Route und Stundenplan auf der Karte von Termiz.",
     "Aloqa": "Kontakt",
     "MUROJAAT": "KONTAKT",
     "Murojaat, savol va takliflar": "Fragen und Anregungen",
@@ -282,6 +296,13 @@ const messages = {
     "Bir ozdan so‘ng qayta urinib ko‘ring.": "Versuchen Sie es gleich noch einmal."
   },
   "ru": {
+    "Termiz interaktiv xaritasi": "Интерактивная карта Термеза",
+    "6 ta tarixiy joy, yo‘l chizig‘i va soatma-soat sayohat rejasi bitta xaritada.": "6 исторических мест, маршрут и почасовой план на одной карте.",
+    "Xaritani ochish": "Открыть карту",
+    "Interaktiv xarita va sayohat rejasi": "Интерактивная карта и план поездки",
+    "To‘liq ekranda ochish": "Открыть на весь экран",
+    "Interaktiv xaritada ko‘rish": "Смотреть на интерактивной карте",
+    "Joy, yo‘l va soatma-soat reja Termiz xaritasida.": "Место, маршрут и почасовой план на карте Термеза.",
     "Aloqa": "Контакты",
     "MUROJAAT": "СВЯЗЬ",
     "Murojaat, savol va takliflar": "Вопросы и предложения",

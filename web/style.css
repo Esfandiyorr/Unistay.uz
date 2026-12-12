@@ -486,3 +486,28 @@ html:is([lang='de'], [lang='en']) .hero h1 { font-size: clamp(3rem, 6.4vw, 6rem)
 @media (min-width: 681px) {
   #turpaketlar, #bronlash, #aloqa { scroll-margin-top: 96px; }
 }
+
+/* Interactive Termez map: banner in the domestic tours tab and blocks on tour pages */
+.map-banner { display: flex; align-items: center; gap: 16px; margin: 18px 0 4px; padding: 16px 18px; border-radius: 16px; color: white;
+  background: linear-gradient(120deg, #124c69, #1d6c93 55%, #a05435); box-shadow: 0 12px 30px -16px #124c69aa; transition: transform .2s, box-shadow .2s; }
+.map-banner:hover { transform: translateY(-2px); box-shadow: 0 18px 36px -16px #124c69cc; }
+.map-banner-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 13px; background: #ffffff24; }
+.map-banner-icon .icon { width: 24px; height: 24px; }
+.map-banner-text { display: grid; gap: 2px; min-width: 0; }
+.map-banner-text strong { font-family: var(--serif); font-weight: 400; font-size: 1.32rem; letter-spacing: -.01em; }
+.map-banner-text span { color: #ffffffd9; font-size: .92rem; }
+.map-banner-cta { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; flex: none; padding: 10px 15px; border-radius: 999px; background: white; color: #124c69; font-weight: 750; font-size: .88rem; }
+.map-banner--compact { margin: 4px 0 22px; padding: 13px 14px; }
+.map-banner--compact .map-banner-text strong { font-size: 1.12rem; }
+.map-banner--compact .map-banner-cta { padding: 9px; }
+.tour-map { margin: 0 0 28px; }
+.tour-map-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.tour-map-head h2 { font-size: 1.78rem; }
+.tour-map-frame { display: block; width: 100%; height: clamp(560px, 78vh, 760px); border: 1px solid var(--line); border-radius: 18px; background: #f4ebdc; box-shadow: var(--shadow); }
+@media (max-width: 680px) {
+  .map-banner { flex-wrap: wrap; }
+  .map-banner-cta { margin-left: 0; }
+  .map-banner--compact { flex-wrap: nowrap; }
+  .map-banner--compact .map-banner-cta { margin-left: auto; }
+  .tour-map-frame { height: 640px; }
+}
