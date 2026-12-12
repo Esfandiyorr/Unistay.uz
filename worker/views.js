@@ -1,4 +1,3 @@
-import { stopsFor } from './map-stops.js';
 import { duration, languages, localizedPath, placesLanguages, translate } from './i18n.js';
 import { placeGroups } from './places.js';
 import { contact, messageLimits, messageTopics } from './contact.js';
@@ -82,8 +81,8 @@ export function layout(title, body, { description, admin = false, language = 'uz
   <meta name="description" content="${escapeHtml(description || t('Unistay — Surxondaryo va xorij bo‘ylab turpaketlar va bronlash xizmati.'))}">
   <title>${escapeHtml(title)}</title>
   <link rel="icon" href="/assets/unistay.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/style.css?v=unified3">
-  <script src="/assets/site.js?v=unified3" defer></script>
+  <link rel="stylesheet" href="/assets/style.css?v=xarita">
+  <script src="/assets/site.js?v=xarita" defer></script>
 </head>
 <body>
   <a href="#asosiy" class="skip-link">${t('Asosiy mazmunga o‘tish')}</a>
@@ -93,7 +92,6 @@ export function layout(title, body, { description, admin = false, language = 'uz
       <nav aria-label="${t('Asosiy menyu')}" class="main-nav">
         <a href="${href('/#turpaketlar')}">${t('Turpaketlar')}</a>
         <a href="${href('/joylar')}" ${current === '/joylar' ? 'aria-current="page"' : ''}>${t('Turistik joylar')}</a>
-        <a href="${href('/termiz-xaritasi')}">${({en:'Termez map',de:'Stadtplan',ru:'Карта Термеза'})[language] || 'Termiz xaritasi'}</a>
         <a href="${href('/#bronlash')}">${t('Bronlash tartibi')}</a>
         <a href="${href('/#aloqa')}">${t('Aloqa')}</a>
       </nav>
@@ -127,22 +125,56 @@ export function layout(title, body, { description, admin = false, language = 'uz
 </html>`;
 }
 
+// Tours that have a place on the interactive Termez map (termiz-xarita/index.html).
+const tourMaps = {
+  'termiz-6-yonalish': { route: 'barchasi', embed: true },
+  'termiz-ziyorat': { route: 'yonalish/termiz-ota' },
+  termiz: { route: 'yonalish/sulton-saodat' },
+  'termiz-buddaviy-meros': { route: 'yonalish/fayoztepa' },
+  'kampirtepa-qirq-qiz': { route: 'yonalish/qirqqiz' },
+};
+
+function mapHref(route, language, embed = false) {
+  const query = new URLSearchParams();
+  if (language !== 'uz') query.set('lang', language);
+  if (embed) query.set('embed', '1');
+  const search = query.toString();
+  return `/termiz-xarita/${search ? `?${search}` : ''}#${route}`;
+}
+
+function mapBanner(language) {
+  const t = (text) => translate(language, text);
+  return `<a class="map-banner" href="${escapeHtml(mapHref('barchasi', language))}">
+    <span class="map-banner-icon">${icon('map')}</span>
+    <span class="map-banner-text">
+      <strong>${t('Termiz interaktiv xaritasi')}</strong>
+      <span>${t('6 ta tarixiy joy, yo‘l chizig‘i va soatma-soat sayohat rejasi bitta xaritada.')}</span>
+    </span>
+    <span class="map-banner-cta">${t('Xaritani ochish')} ${icon('arrow')}</span>
+  </a>`;
+}
+
 function tourMapBlock(tour, language) {
-  const stops = tour ? stopsFor(tour) : [];
-  if (tour && !stops.length) return '';
-  const title = (tour ? {uz:'Turpaket xaritasi', en:'Tour map', de:'Tourkarte'} :
-    {uz:'Termiz xaritasi',en:'Termez map',de:'Karte von Termez'})[language];
-  const params = new URLSearchParams({lang:language});
-  if (tour) params.set('package', tour.id);
-  const hash = tour ? '#stops='+encodeURIComponent(JSON.stringify(stops)) : '';
-  const url = '/termiz-xaritasi?'+params;
-  return `<section class="tour-map ${tour?'':'wrap home-map'}" id="xarita">
-    <div class="tour-map-head">
-      <h2>${title}</h2>
-      <a class="button button--outline" href="${escapeHtml(url+hash)}">${translate(language,'To‘liq ekranda ochish')} ${icon('arrow')}</a>
-    </div>
-    <iframe class="tour-map-frame" title="${title}" src="${escapeHtml(url+'&embed=1'+hash)}"></iframe>
-  </section>`;
+  const map = tourMaps[tour.id];
+  if (!map) return '';
+  const t = (text) => translate(language, text);
+  if (map.embed) {
+    return `<section class="tour-map" aria-labelledby="tour-map-title">
+      <div class="tour-map-head">
+        <h2 id="tour-map-title">${t('Interaktiv xarita va sayohat rejasi')}</h2>
+        <a class="button button--outline" href="${escapeHtml(mapHref(map.route, language))}" target="_blank" rel="noopener">${t('To‘liq ekranda ochish')} ${icon('arrow')}</a>
+      </div>
+      <iframe class="tour-map-frame" src="${escapeHtml(mapHref(map.route, language, true))}" title="${t('Termiz interaktiv xaritasi')}" loading="lazy"></iframe>
+    </section>`;
+  }
+  return `<a class="map-banner map-banner--compact" href="${escapeHtml(mapHref(map.route, language))}">
+    <span class="map-banner-icon">${icon('map')}</span>
+    <span class="map-banner-text">
+      <strong>${t('Interaktiv xaritada ko‘rish')}</strong>
+      <span>${t('Joy, yo‘l va soatma-soat reja Termiz xaritasida.')}</span>
+    </span>
+    <span class="map-banner-cta">${icon('arrow')}</span>
+  </a>`;
 }
 
 function tourCard(tour, language) {
@@ -251,7 +283,7 @@ export function home(tours, category, language = 'uz', contactState = {}) {
     const matches = tours.filter((tour) => tour.category === key);
     return `<div data-category-panel="${key}" ${key === category ? '' : 'hidden'}>
       <p class="category-copy">${t(description)}</p>
-
+      ${key === 'domestic' ? mapBanner(language) : ''}
       <div class="tour-grid">
         ${matches.length ? matches.map((tour) => tourCard(tour, language)).join('') : `<p class="empty">${t('Bu bo‘limda hozircha turpaketlar yo‘q.')}</p>`}
       </div>
@@ -274,7 +306,6 @@ export function home(tours, category, language = 'uz', contactState = {}) {
       </div>
       <div class="hero-location"><span class="ornament">✦</span> Boysun · ${t('Illyustratsiya')}</div>
     </section>
-    ${tourMapBlock(null, language)}
     <section class="catalog wrap" id="turpaketlar" aria-labelledby="catalog-title">
       <div class="section-head">
         <div>
@@ -310,7 +341,6 @@ export function placesCatalog(language) {
           <h1>${title}</h1>
           <p>${description}</p>
           <div class="place-links">
-            <a class="button button--primary" href="${escapeHtml(localizedPath('/termiz-xaritasi',language))}">${icon('map')} ${({en:'Termez map',de:'Stadtplan',ru:'Карта Термеза'})[language] || 'Termiz xaritasi'}</a>
             ${placeGroups.map((group) => `<a class="button button--outline" href="#${group.id}">${t(group.title)} ${icon('down')}</a>`).join('')}
           </div>
         </div>
@@ -374,11 +404,12 @@ export function tourDetail(tour, { payment, today, code, values = {}, error, lan
         <div class="detail-meta"><span>${icon('pin')}${escapeHtml(location(tour, language))}</span><span>${icon('calendar')}${duration(tour.days, language)}</span></div>
         <a class="button button--primary detail-jump" href="#bron-forma">${t('Bron formasiga o‘tish')} ${icon('down')}</a>
       </div>
-      ${tourMapBlock(tour, language)}
+      ${tourMaps[tour.id]?.embed ? tourMapBlock(tour, language) : ''}
       <div class="detail-grid">
         <article class="tour-story">
           <img class="detail-image" src="${escapeHtml(tour.image)}" alt="${escapeHtml(tour.sample ? tour.title + ' · ' + t('Illyustratsiya') : tour.title)}" width="960" height="620">
           <p class="detail-summary">${escapeHtml(tour.summary)}</p>
+          ${tourMaps[tour.id] && !tourMaps[tour.id].embed ? tourMapBlock(tour, language) : ''}
           <div class="story-block"><h2>${t('Sayohat dasturi')}</h2>
             <ul class="itinerary">${lines(tour.itinerary).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>
           </div>
