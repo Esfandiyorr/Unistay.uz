@@ -46,3 +46,15 @@
 .notice{display:inline;margin-right:12px}
 .city .canvas,.city #plan{height:calc(100dvh - 158px)}
 @media(max-width:880px){.city #plan{height:auto}.city .canvas{height:55svh;min-height:382px}.playCity{top:61px;right:14px;padding:7px 9px;font-size:11px}.notice{display:block;margin:10px}}
+.city [hidden],.city.inPage header{display:none!important}
+.city.inPage main{width:100%;margin:0;gap:8px}
+.city.inPage .canvas,.city.inPage #plan{height:calc(100dvh - 64px);min-height:0}
+.city .goTour{flex:none;margin:10px 12px}
+.cityPoint div{font:800 14px Manrope,sans-serif}
+.otherMap{color:#155554;font-weight:bold;margin:0 12px}
+.city .result b,.city .details h2{overflow-wrap:anywhere}
+@media(max-width:880px){
+ .city.inPage .canvas{height:54dvh;min-height:320px}
+ .city.inPage #plan{height:auto}
+ .city.inPage #results{max-height:300px;flex:auto}
+}

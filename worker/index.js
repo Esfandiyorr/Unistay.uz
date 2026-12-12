@@ -1,3 +1,4 @@
+import { parseStops, stopsFor } from './map-stops.js';
 import { languageFor, localizedPath } from './i18n.js';
 import { bookingTitle, localizeTour, tourTextLimits, translatedTourFields } from './tour-text.js';
 import { assets } from 'unistay:assets';
@@ -89,7 +90,8 @@ function termezMap(request, url, path) {
   if (url.pathname !== '/termiz-xarita/') return reply(null, 301, { Location: `/termiz-xarita/${url.search}` });
   const page = assets[url.searchParams.get('tour') === 'terdu' ? '/termiz-xarita/terdu.html' : MAP_PAGE];
   if (!page) return notFound();
-  return reply(page.text, 200, {
+  const nav = '<nav style="padding:10px 4%;background:#185452;color:white;font:600 14px sans-serif"><a style="color:inherit" href="/">← Unistay</a> &nbsp; · &nbsp; <a style="color:inherit" href="/termiz-xaritasi">Termiz xaritasi →</a></nav>';
+  return reply(page.text.replace(/<body[^>]*>/i, tag => tag + nav), 200, {
     'Content-Type': page.type,
     'Cache-Control': 'public, max-age=300',
     // OpenStreetMap tile servers require a Referer header.
@@ -239,6 +241,9 @@ async function saveTour(env, id, form) {
     return [language, Object.fromEntries(fields)];
   }));
   const invalid = (error) => html(adminTourForm({ tour, values, translations, error }), 400);
+  const stops = form.has('mapStops') ? parseStops(form.get('mapStops')) : stopsFor(tour);
+  if (!stops) return invalid('Xaritadagi joylar nomi va koordinatalarini tekshiring. Eng ko‘pi 50 ta joy.');
+  values.mapStops = stops;
   if (limits.some(([key, limit]) => !values[key] || values[key].length > limit)) {
     return invalid('Nom, manzil, tavsif, dastur va xizmatlar maydonlarini to‘ldiring.');
   }
@@ -265,7 +270,7 @@ async function saveTour(env, id, form) {
 
   const fields = [
     values.title, values.category, values.location, Number(values.days), Number(values.price),
-    values.summary, values.itinerary, values.included, Number(values.sample), Number(values.published), JSON.stringify(translations),
+    values.summary, values.itinerary, values.included, Number(values.sample), Number(values.published), JSON.stringify({ ...translations, mapStops: stops }),
   ];
   if (isNew) {
     await db.prepare(`
@@ -404,7 +409,7 @@ async function handle(request, env, ctx) {
   if (method !== 'POST' && path.startsWith('/media/')) return mediaResponse(request, env, path);
   if (method !== 'POST' && path === '/termiz-xaritasi') {
     const title = language === 'uz' ? 'Termiz xaritasi' : 'Termez map';
-    const city = assets['/termiz-xarita/terdu.html'].text.replace(/<title>[^<]*<\/title>/, `<title>${title} — Unistay</title>`);
+    const city = assets['/termiz-xarita/terdu.html'].text.replace('city.js?v=1','city.js?v=unified3').replace(/<title>[^<]*<\/title>/, `<title>${title} — Unistay</title>`);
     return reply(city, 200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Referrer-Policy': 'strict-origin-when-cross-origin',

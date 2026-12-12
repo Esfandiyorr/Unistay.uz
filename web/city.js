@@ -725,19 +725,63 @@ function animateCity(){
  symbols.push('M12 3 4 13h4l-4 5h16l-4-5h4L12 3zm0 15v4','M4 10v11h16V10M3 10l2-6h14l2 6zM10 21v-7h4v7');
  const iconFor=i=>ic('<path d="'+symbols[groups[i]]+'"/>');
  const note=document.createElement('div');note.className='notice';$('footer').prepend(note);
- const page=document.createElement('link');page.rel='stylesheet';page.href='/assets/city.css?v=1';document.head.append(page);
+ const page=document.createElement('link');page.rel='stylesheet';page.href='/assets/city.css?v=unified3';document.head.append(page);
  document.body.className='city';
  const side=$('#plan');
- side.innerHTML='<div class="searchBox"><input id="search" type="search" autocomplete="off"><div id="filters"></div></div><div id="hits" aria-live="polite"></div><div id="results"></div><a class="goTour"></a>';
+ side.innerHTML='<button class="goTour"></button><div class="searchBox"><input id="search" type="search" autocomplete="off"><div id="filters"></div></div><div id="hits" aria-live="polite"></div><div id="results"></div>';
  const query=$('#search');
  const header=$('#logo');header.innerHTML='<a href="/" class="brandHome">‹ Unistay</a><div id="heading"></div>';
  let group=0,visible=[],pins=[],chosen=-1;
  const norm=s=>s.toLowerCase().replace(/[‘’ʻʼ\x27\s-]/g,'');
  const params=new URLSearchParams(location.search);
+ const embeddedView=params.get('embed')==='1';
+ document.body.classList.toggle('inPage',embeddedView);
+ const packageId=params.get('package');
+ const packageView=location.hash.startsWith('#stops=')||!!packageId;
+ const fromCampus=!packageView&&params.get('tour')==='terdu';
+ const route=fromCampus||packageView;
+ const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const order=fromCampus?stops.map((_,i)=>i):[];
+ const cityCount=points.length;
+ if(packageView){
+   let data=[];
+   try{data=JSON.parse(decodeURIComponent(location.hash.slice(7)))}catch{}
+   if(Array.isArray(data))for(const p of data.slice(0,50)){
+     if(Number.isInteger(p)&&p>=0&&p<cityCount) order.push(p);
+     else if(p&&typeof p.name==='string'&&p.name.length<=90&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=85&&Number.isFinite(p.lng)&&Math.abs(p.lng)<=180){
+       order.push(points.length);groups.push(3);
+       points.push({name:[p.name,p.name],gps:[p.lat,p.lng],custom:true,era:['Turpaket manzili','Tour stop']});
+     }
+   }
+ }
+ const regional=order.some(i=>{const [a,b]=points[i].gps;return a<37.19||a>37.31||b<67.12||b>67.36});
+ const campusTimes=[tour.time];
+ let mins=tour.time.split(':').reduce((h,m)=>h*60+Number(m))+start.stay;
+ tour.legs.forEach(([,drive,walk,pause],j)=>{
+   mins+=drive+walk;campusTimes.push(at(mins)+' – '+at(mins+stops[j+1].stay));mins+=stops[j+1].stay+pause
+ });
+ const badge=j=>fromCampus&&!j?'⚑':String(j+(fromCampus?0:1));
+ const more=document.createElement('a');more.className='otherMap';more.target='_top';$('footer').prepend(more);
+ $('.searchBox').hidden=route;
+ $('.goTour').hidden=packageView;
+ $('.goTour').onclick=()=>{
+   const u=new URL(location.href);
+   if(fromCampus)u.searchParams.delete('tour');else u.searchParams.set('tour','terdu');
+   u.searchParams.set('lang',lang?'en':'uz');
+   location.replace(u.href);
+ };
  lang=['en','de'].includes(params.get('lang'))?1:0;
- map=L.map('map',{zoomControl:false,zoomSnap:0.25,attributionControl:true,minZoom:10,maxZoom:19});
+ map=L.map('map',{zoomControl:false,zoomSnap:0.25,attributionControl:true,minZoom:regional?2:10,maxZoom:19});
  map.attributionControl.setPrefix(false);
  L.control.zoom({position:'bottomleft',zoomInTitle:'+',zoomOutTitle:'−'}).addTo(map);
+ if(embeddedView)map.scrollWheelZoom.disable();
+ if(route&&order.length>1){
+   const lines=fromCampus?paths:[order.map(i=>points[i].gps)];
+   for(const line of lines){
+     L.polyline(line,{color:'#fff7dc',weight:7,interactive:false}).addTo(map);
+     L.polyline(line,{color:'#af4020',weight:3.5,dashArray:'8 7',interactive:false}).addTo(map);
+   }
+ }
  const fit=(animate=true)=>{
    let bounds=L.latLngBounds((visible.length?visible:points.map((_,i)=>i)).map(i=>points[i].gps));
    map.stop().fitBounds(bounds,{paddingTopLeft:[38,90],paddingBottomRight:[38,80],maxZoom:15,animate:animate&&!fast()});
@@ -752,7 +796,10 @@ function animateCity(){
    }else{
      selected=i;
      card.style.left=map.latLngToContainerPoint(p.gps).x>map.getSize().x/2?'16px':'auto';
-     card.innerHTML='<button class="close" onclick="hide()" aria-label="'+t('Yopish','Close')+'">×</button><div class="details"><small>'+v(categories[groups[i]])+'</small><h2>'+v(p.name)+'</h2><p>'+v(p.history)+'</p><p><a target="_blank" rel="noopener" href="'+p.source+'">'+t('Manba','Source')+' ↗</a></p></div>';card.hidden=false;card.scrollTop=0
+     if(p.custom){
+       card.innerHTML='<button class="close" onclick="hide()" aria-label="'+t('Yopish','Close')+'">×</button><div class="details"><small>'+v(p.era)+'</small><h2>'+escape(v(p.name))+'</h2><p>'+p.gps.join(', ')+'</p></div>';
+     }else card.innerHTML='<button class="close" onclick="hide()" aria-label="'+t('Yopish','Close')+'">×</button><div class="details"><small>'+v(categories[groups[i]])+'</small><h2>'+v(p.name)+'</h2><p>'+v(p.history)+'</p><p><a target="_blank" rel="noopener" href="'+p.source+'">'+t('Manba','Source')+' ↗</a></p></div>';
+     card.hidden=false;card.scrollTop=0
    }
    if(p.group===1||p.group===2||i===6) $('.details').insertAdjacentHTML('beforeend','<p>'+t('Tashrifdan avval hududga kirish tartibini gid bilan tekshiring.','Ask a guide about access before visiting.')+'</p>');
    const href=i===10?'https://www.google.com/maps/search/?api=1&query=Termez+International+Airport+terminal':'https://www.google.com/maps/dir/?api=1&destination='+p.gps;
@@ -760,22 +807,23 @@ function animateCity(){
    side.querySelectorAll('.result').forEach(el=>el.classList.toggle('picked',+el.dataset.id===i));
  }
  const baseControls=controls;
- controls=()=>{baseControls();$('#reset').textContent=t('Umumiy ko‘rinish','Overview')};
+ controls=()=>{baseControls();if(regional)$('.ctrl button').remove();$('#reset').textContent=t('Umumiy ko‘rinish','Overview')};
  $('#reset').onclick=()=>{group=0;query.value='';refresh()};
  const originalHide=hide;
  hide=()=>{originalHide();chosen=-1;side.querySelector('.picked')?.classList.remove('picked')};
  function refresh(){
    hide();
    const needle=norm(query.value);
-   visible=points.map((_,i)=>i).filter(i=>(!group||groups[i]===group)&&norm([...points[i].name,...(points[i].title||[]),i===0?'TerDU TerSU':''].join(' ')).includes(needle));
+   visible=route?order:points.map((_,i)=>i).filter(i=>(!group||groups[i]===group)&&norm([...points[i].name,...(points[i].title||[]),i===0?'TerDU TerSU':''].join(' ')).includes(needle));
    pins.forEach(p=>p.remove()); pins=[];
    const filters=$('#filters'),results=$('#results');filters.replaceChildren();results.replaceChildren();
    categories.forEach((pair,i)=>{const b=document.createElement('button');b.textContent=v(pair);b.setAttribute('aria-pressed',i===group);b.onclick=()=>{group=i;refresh()};filters.append(b)});
    $('#hits').textContent=visible.length?visible.length+t(' ta joy',' places'):t('Joy topilmadi. Boshqa nomni sinab ko‘ring.','No matches. Try another name.');
-   visible.forEach(i=>{
-    const p=points[i],name=v(p.name),color=colors[groups[i]];
+   if(route&&visible.length)$('#hits').textContent=fromCampus?tour.time+' – '+at(mins)+' · '+avg():visible.length+t(' ta joy',' stops')+(visible.length>1?t(' · Punktir chiziq tashrif tartibini bildiradi.',' · Dashed line shows visit order.'):'');
+   visible.forEach((i,j)=>{
+    const p=points[i],name=v(p.name),color=route?'#a53d22':colors[groups[i]];
     const row=document.createElement('button');row.className='result';row.dataset.id=i;
-    row.innerHTML='<span class="thumb" style="background:'+color+'"></span><span><b>'+name+'</b><small>'+v(p.era||categories[groups[i]])+'</small></span>'+arrow;
+    row.innerHTML='<span class="thumb" style="background:'+color+'"></span><span><b>'+(route?badge(j)+' · ':'')+escape(name)+'</b><small>'+(fromCampus?campusTimes[j]:v(p.era||categories[groups[i]]))+'</small></span>'+arrow;
     if(p.images)row.firstChild.append(photo(p));else row.firstChild.innerHTML=iconFor(i);
     row.onclick=()=>show(i);results.append(row);
     const marker=L.marker(p.gps,{title:name,riseOnHover:true,icon:L.divIcon({className:'cityPoint',iconSize:[30,30],iconAnchor:[15,15],html:'<div style="background:'+color+'">'+iconFor(i)+'</div>'})}).addTo(map);
@@ -792,7 +840,7 @@ function animateCity(){
    const used=[],size=map.getSize(),buckets=[];
    pins.forEach((pin,j)=>{
     const point=map.latLngToContainerPoint(pin.getLatLng());
-    const previous=buckets.find(b=>b.point.distanceTo(point)<(map.getZoom()<16?34:27));
+    const previous=!route&&buckets.find(b=>b.point.distanceTo(point)<(map.getZoom()<16?34:27));
     const el=pin.getElement();
     el.style.display=previous?'none':'';
     if(previous){previous.list.push(pin);return}
@@ -801,7 +849,7 @@ function animateCity(){
    for(const {list,j} of buckets){
     const first=list[0],el=first.getElement(),i=visible[j];
     first.cluster=list.length>1?list:null;
-    el.firstChild.innerHTML=first.cluster?String(list.length):iconFor(i);
+    el.firstChild.innerHTML=first.cluster?String(list.length):route?badge(j):iconFor(i);
     el.firstChild.classList.toggle('many',!!first.cluster);
     const name=first.cluster?list.length+t(' ta joy · yaqinlashtirish',' places · zoom in'):v(points[i].name);
     el.title=name;el.setAttribute('aria-label',name);
@@ -824,8 +872,18 @@ function animateCity(){
    const was=chosen;lang=n;note.textContent=t('Bulutlar va transport harakati tasviriy animatsiya. Ayrim obidalarga kirish cheklangan.','Clouds and traffic are simulated. Some sites have restricted access.');document.documentElement.lang=n?'en':'uz';document.title=t('Termiz xaritasi','Termez map')+' — Unistay';
    $('#heading').innerHTML='<h1>'+t('Termiz xaritasi','Termez map')+'</h1>';
    query.placeholder=t('Joy nomini qidiring','Find a place');query.setAttribute('aria-label',query.placeholder);
-   $('.goTour').href='/termiz-xarita/?tour=terdu'+(n?'&lang=en':'');$('.goTour').textContent=t('TerDUdan 6 obida bo‘ylab sayohat','Six-site tour from TerSU')+' →';
-   $('.brandHome').href=n?'/?lang=en':'/';$('footer button').textContent=t('Suratlar va xarita manbalari','Map and photo credits');
+   $('.goTour').textContent=fromCampus?t('← Barcha joylar','← All places'):t('TerDUdan 6 obida bo‘ylab sayohat →','Six-site tour from TerSU →');
+   const back=$('.brandHome');
+   back.href=n?'/?lang=en':'/';
+   if(packageView){
+     $('#heading h1').textContent=t('Turpaket xaritasi','Tour map');
+     if(/^[a-z0-9-]{1,64}$/.test(packageId||'')){
+       back.href='/turlar/'+packageId+(n?'?lang=en':'')+'#xarita';back.textContent=t('‹ Turpaket','‹ Tour');
+     }
+   }
+   more.href=packageView?'/termiz-xaritasi?lang='+(n?'en':'uz'):'/termiz-xarita/?'+(fromCampus?'tour=terdu&':'')+'lang='+(n?'en':'uz');
+   more.textContent=packageView?t('Termiz xaritasi','Termez map'):fromCampus?t('Batafsil reja','Full itinerary'):t('6 yo‘nalish · avvalgi xarita','6 routes · earlier map');
+   $('footer button').textContent=t('Suratlar va xarita manbalari','Map and photo credits');
    document.querySelectorAll('.lang button').forEach((b,i)=>{b.onclick=()=>translate(i);b.classList.toggle('current',i===n)});
    controls();motionLabel();refresh();placeLabels();if(was>=0)show(was)
  }
@@ -836,7 +894,7 @@ function animateCity(){
  map.on('zoomend',()=>{
   if(mode===0&&map.getZoom()>15){setLayer(1)}
  });
- fit(false);setLayer(0);const motionLabel=animateCity();translate(lang);
+ fit(false);setLayer(regional?1:0);const motionLabel=regional?()=>{}:animateCity();translate(lang);
  page.onload=()=>{map.invalidateSize();fit(false);labelPins()};
  window.addEventListener('resize',()=>{map.invalidateSize();fit(false);labelPins()});
  document.fonts.ready.then(labelPins);

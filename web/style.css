@@ -519,3 +519,13 @@ html:is([lang='de'], [lang='en']) .hero h1 { font-size: clamp(3rem, 6.4vw, 6rem)
   .header-tools{grid-area:1/2}
 }
 @media(max-width:910px){.main-nav{gap:0 16px}}
+.tour-map.home-map{margin:38px auto 0}
+.home-map h2{font-size:clamp(1.6rem,3vw,2.25rem)}
+.stop-editor{min-width:0;grid-column:1/-1}
+.stop-tools{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.stop-tools :is(input,select){flex:1 1 145px;min-width:0;max-width:100%}
+.stop-editor li{padding:5px 0}
+.stop-editor li button{background:white;border:1px solid var(--line);border-radius:8px;margin-left:7px;width:36px;height:36px;cursor:pointer}
+.stop-editor li button:disabled{opacity:.3}
+.stop-editor summary{cursor:pointer}
+.stop-editor [role=status]{color:#972f16}

@@ -1,3 +1,4 @@
+import { names, stopsFor } from './map-stops.js';
 import { languages } from './i18n.js';
 import { messageTopics } from './contact.js';
 import { tourTextLimits, translatedTourFields } from './tour-text.js';
@@ -79,6 +80,17 @@ export function adminTourForm({ tour, values = tour ?? { category: 'domestic', d
           ${field('Bir kishi uchun narx (so‘m)', 'price', values, 'type="number" required min="1000" max="1000000000"')}
         </div>
         ${area('Qisqa tavsif', 'summary', values, { limit: 240 })}
+        <fieldset class="translation-fields stop-editor">
+          <legend>Turpaket xaritasi</legend>
+          <p>Joylarni sayohat tartibida qo‘shing. Joy tanlanmasa, paketda xarita chiqmaydi.</p>
+          <input type="hidden" name="mapStops" value="${escapeHtml(JSON.stringify(values.mapStops ?? stopsFor(tour)))}">
+          <div class="stop-tools"><select aria-label="Termizdagi joy">${names.map((name,i)=>`<option value="${i}">${escapeHtml(name)}</option>`).join('')}</select>
+          <button type="button" class="button button--primary" id="addStop">+ Joy qo‘shish</button></div>
+          <details><summary>Boshqa joyni GPS orqali qo‘shish</summary>
+          <div class="stop-tools"><input placeholder="Joy nomi" maxlength="90" id="gpsName"><input placeholder="Kenglik (lat)" id="gpsLat"><input placeholder="Uzunlik (lng)" id="gpsLng">
+          <button type="button" class="button button--outline" id="addGPS">+ GPS</button></div></details>
+          <p role="status"></p><ol></ol><div id="previewMap"></div>
+        </fieldset>
         ${area('Sayohat dasturi', 'itinerary', values, { limit: 2500, help: 'Har bir kun yoki bosqichni yangi qatorda yozing.' })}
         ${area('Narxga kiradigan xizmatlar', 'included', values, { limit: 1000, help: 'Har bir xizmatni yangi qatorda yozing.' })}
         <fieldset class="translation-fields">
