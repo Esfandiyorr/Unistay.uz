@@ -1,5 +1,5 @@
-// One-day Termez tour with the live 3D map (termiz-xarita/jonli.html).
-// Stop order and times match KUNLIK_REJA in termiz-xarita/index.html and jonli.html; update them together.
+// One-day Termez tour with the live 3D map (termiz-xarita/index.html).
+// Stop order and times match KUNLIK_REJA in termiz-xarita/index.html; update them together.
 // catalog.js adds this row once; later edits are made in the admin panel.
 
 export const termezLiveTour = {

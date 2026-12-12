@@ -4,1208 +4,1142 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Termiz bo‘ylab sayohat — 6 ta turistik yo‘nalish</title>
-<meta name="description" content="Termiz shahridagi 6 ta turistik yo‘nalish: interaktiv xarita, yo‘l va soatma-soat sayohat rejasi.">
+<title>Jonli xarita — Termiz bo‘ylab: 6 ta tarixiy yo‘nalish</title>
+<meta name="description" content="Termiz bo‘ylab bir kunlik sayohatning jonli 3D xaritasi: sun’iy yo‘ldosh tasviri, yo‘l, mashinalar va soatma-soat reja.">
 
 <script>
 /* =====================================================================
-   1. MA’LUMOTLAR — shu yerni bemalol tahrirlang.
-   Matnlar { uz: '...', en: '...' } ko‘rinishida: ikkala tilni ham yozing.
-   Koordinata: [kenglik, uzunlik] — Google Maps’dagi "37.27, 67.19" tartibida.
+   JONLI XARITA MA’LUMOTLARI.
+   Tartib va vaqtlar worker/termez-tour.js dagi turpaket dasturi bilan bir xil bo‘lsin:
+   birini o‘zgartirsangiz, ikkinchisini ham yangilang.
+   Barcha matnlar { uz, en }. Koordinata = [kenglik, uzunlik].
    ===================================================================== */
+const BOSHLANISH = {
+  nom: {"uz":"Shahar markazi","en":"City centre"},
+  izoh: {"uz":"Mehmonxona / Termiz markazi","en":"Hotel / central Termez"},
+  tavsif: { uz: 'Sayohat 09:00 da boshlanadi: gid sizni shahar markazidagi mehmonxonadan olib ketadi.', en: 'The tour starts at 09:00: your guide picks you up at your hotel in the city centre.' },
+  koordinata: [37.2242,67.2783],
+};
 
-// Turistik yo‘nalishlar (bosh sahifadagi 1–6 kartochkalar shu tartibda chiqadi)
-const YONALISHLAR = [
+const JOYLAR = [
   {
-    id: 'termiz-ota',
-    rang: '#0f7c8a',
-    nom: { uz: 'Termiz ota — Al-Hakim at-Termiziy maqbarasi', en: 'Termiz Ota — Mausoleum of Al-Hakim at-Termizi' },
-    qisqaNom: { uz: 'Termiz ota', en: 'Termiz Ota' },
-    turi: { uz: 'Ziyoratgoh', en: 'Pilgrimage site' },
-    davr: { uz: 'IX–XV asrlar', en: '9th–15th centuries' },
-    ziyoratgoh: true,
-    koordinata: [37.265928, 67.189219], // islamicarchitecturalheritage.com (al-hakim-at-termizi-mausoleum)
+    id: "termiz-ota", rang: "#0f7c8a",
+    nom: {"uz":"Termiz ota — Al-Hakim at-Termiziy maqbarasi","en":"Termiz Ota — Mausoleum of Al-Hakim at-Termizi"},
+    qisqaNom: {"uz":"Termiz ota","en":"Termiz Ota"},
+    davr: {"uz":"IX–XV asrlar","en":"9th–15th centuries"},
+    koordinata: [37.265928,67.189219], // manba: https://www.islamicarchitecturalheritage.com/listings/al-hakim-at-termizi-mausoleum
     tashrifDaqiqa: 75,
-    narx: null, // masalan: 250000 yoki { uz: '250 000 so‘m', en: '250,000 UZS' }; null = "so‘rov bo‘yicha"
-    bron: '/turlar/termiz-ziyorat',
-    tavsif: {
-      uz: 'Termizning ma’naviy ramzi: buyuk mutafakkir Al-Hakim at-Termiziy dafn etilgan, Amudaryo sohilidagi ziyoratgoh.',
-      en: 'The spiritual heart of Termez: the riverside shrine of the great Sufi thinker Al-Hakim at-Termizi.',
-    },
-    tarix: {
-      uz: 'Abu Abdulloh Muhammad ibn Ali al-Hakim at-Termiziy IX asrda yashagan so‘fiy olim va mutafakkir bo‘lib, xalq uni «Termiz ota» deb ulug‘laydi. Qabri ustida XI–XII asrlarda maqbara qurilgan, keyinroq masjid va xonaqoh qo‘shilgan. Temuriylar davrida (XV asr) majmua ta’mirlanib, qabr ustiga nafis o‘ymakor marmar qabrtosh o‘rnatilgan. Bugun bu O‘zbekistondagi eng muhim ziyoratgohlardan biri.',
-      en: 'Abu Abdullah Muhammad ibn Ali al-Hakim at-Termizi was a 9th-century Sufi scholar, revered locally as “Termiz Ota”, the father of Termez. A mausoleum rose over his grave in the 11th–12th centuries, later joined by a mosque and a khanqah. Under the Timurids (15th century) the complex was restored and a finely carved marble tombstone was placed over the grave. Today it is one of the most important pilgrimage sites in Uzbekistan.',
-    },
-    ishVaqti: { uz: 'Har kuni, 08:00–18:00 (taxminiy)', en: 'Daily, 08:00–18:00 (approx.)' },
-    kirishNarxi: { uz: 'Kassada aniqlang', en: 'Confirm at the ticket office' },
-    tavsiyaVaqt: { uz: 'Ertalab — salqin va sokin', en: 'Morning — cool and quiet' },
-    fakt: {
-      uz: 'Majmua Amudaryo sohilida turadi: daryoning narigi qirg‘og‘i — Afg‘oniston.',
-      en: 'The complex stands on the bank of the Amu Darya; the opposite shore is Afghanistan.',
-    },
-    olibBorish: { uz: ['Ro‘mol yoki bosh kiyim'], en: ['A headscarf or hat'] },
-    rasmlar: ['images/termiz-ota-1.jpg', 'images/termiz-ota-2.jpg', 'images/termiz-ota-3.jpg'],
+    tavsif: {"uz":"Termizning ma’naviy ramzi: buyuk mutafakkir Al-Hakim at-Termiziy dafn etilgan, Amudaryo sohilidagi ziyoratgoh.","en":"The spiritual heart of Termez: the riverside shrine of the great Sufi thinker Al-Hakim at-Termizi."},
+    tarix: {"uz":"Abu Abdulloh Muhammad ibn Ali al-Hakim at-Termiziy IX asrda yashagan so‘fiy olim va mutafakkir bo‘lib, xalq uni «Termiz ota» deb ulug‘laydi. Qabri ustida XI–XII asrlarda maqbara qurilgan, keyinroq masjid va xonaqoh qo‘shilgan. Temuriylar davrida (XV asr) majmua ta’mirlanib, qabr ustiga nafis o‘ymakor marmar qabrtosh o‘rnatilgan. Bugun bu O‘zbekistondagi eng muhim ziyoratgohlardan biri.","en":"Abu Abdullah Muhammad ibn Ali al-Hakim at-Termizi was a 9th-century Sufi scholar, revered locally as “Termiz Ota”, the father of Termez. A mausoleum rose over his grave in the 11th–12th centuries, later joined by a mosque and a khanqah. Under the Timurids (15th century) the complex was restored and a finely carved marble tombstone was placed over the grave. Today it is one of the most important pilgrimage sites in Uzbekistan."},
+    fakt: {"uz":"Majmua Amudaryo sohilida turadi: daryoning narigi qirg‘og‘i — Afg‘oniston.","en":"The complex stands on the bank of the Amu Darya; the opposite shore is Afghanistan."},
+    ishVaqti: {"uz":"Har kuni, 08:00–18:00 (taxminiy)","en":"Daily, 08:00–18:00 (approx.)"},
+    rasmlar: ["images/termiz-ota-1.webp","images/termiz-ota-2.webp"],
   },
   {
-    id: 'sulton-saodat',
-    rang: '#2f5fa7',
-    nom: { uz: 'Sulton Saodat majmuasi', en: 'Sultan Saodat Ensemble' },
-    qisqaNom: { uz: 'Sulton Saodat', en: 'Sultan Saodat' },
-    turi: { uz: 'Ziyoratgoh · me’moriy majmua', en: 'Shrine · architectural ensemble' },
-    davr: { uz: 'X–XVII asrlar', en: '10th–17th centuries' },
-    ziyoratgoh: true,
-    koordinata: [37.263113, 67.309398], // muslimaxis.com (sultan-saodattirmiz)
+    id: "sulton-saodat", rang: "#2f5fa7",
+    nom: {"uz":"Sulton Saodat majmuasi","en":"Sultan Saodat Ensemble"},
+    qisqaNom: {"uz":"Sulton Saodat","en":"Sultan Saodat"},
+    davr: {"uz":"X–XVII asrlar","en":"10th–17th centuries"},
+    koordinata: [37.263113,67.309398], // manba: https://muslimaxis.com/place/mosque/tirmiz/sultan-saodattirmiz
     tashrifDaqiqa: 60,
-    narx: null,
-    bron: '/turlar/termiz',
-    tavsif: {
-      uz: 'Termiz sayyidlari maqbaralari: yetti asr davomida bir hovli atrofida qurilgan noyob me’moriy ansambl.',
-      en: 'Tombs of the Termez sayyids: a rare ensemble built around one courtyard over seven centuries.',
-    },
-    tarix: {
-      uz: 'Sulton Saodat — Payg‘ambar avlodidan bo‘lgan nufuzli Termiz sayyidlari sulolasi vakillari dafn etilgan maqbaralar majmuasi. Eng qadimgi gumbazli maqbaralar X–XI asrlarga oid bo‘lib, pishiq g‘ishtdan naqshinkor terilgan. Keyingi asrlarda hovli atrofida yangi maqbaralar, masjid va xonaqoh qo‘shilib, majmua XVII asrgacha kengayib borgan. Bu yerda turli davrlar me’morchiligini bir joyda ko‘rish mumkin.',
-      en: 'Sultan Saodat is the burial ensemble of the Termez sayyids, an influential dynasty descended from the Prophet. Its oldest domed mausoleums date to the 10th–11th centuries and are laid in decorative fired brick. Over the following centuries new tombs, a mosque and a khanqah were added around the courtyard, and the ensemble kept growing until the 17th century. It shows several eras of architecture side by side.',
-    },
-    ishVaqti: { uz: 'Har kuni, 09:00–18:00 (taxminiy)', en: 'Daily, 09:00–18:00 (approx.)' },
-    kirishNarxi: { uz: 'Kassada aniqlang', en: 'Confirm at the ticket office' },
-    tavsiyaVaqt: { uz: 'Kunning birinchi yarmi', en: 'First half of the day' },
-    fakt: {
-      uz: 'Majmua qariyb yetti asr davomida qurilgan — har bir maqbara o‘z davrining g‘isht terish uslubini saqlab qolgan.',
-      en: 'Built over nearly seven centuries, each tomb preserves the brick-laying style of its own era.',
-    },
-    olibBorish: { uz: ['Ro‘mol yoki bosh kiyim'], en: ['A headscarf or hat'] },
-    rasmlar: ['images/sulton-saodat-1.jpg', 'images/sulton-saodat-2.jpg', 'images/sulton-saodat-3.jpg'],
+    tavsif: {"uz":"Termiz sayyidlari maqbaralari: yetti asr davomida bir hovli atrofida qurilgan noyob me’moriy ansambl.","en":"Tombs of the Termez sayyids: a rare ensemble built around one courtyard over seven centuries."},
+    tarix: {"uz":"Sulton Saodat — Payg‘ambar avlodidan bo‘lgan nufuzli Termiz sayyidlari sulolasi vakillari dafn etilgan maqbaralar majmuasi. Eng qadimgi gumbazli maqbaralar X–XI asrlarga oid bo‘lib, pishiq g‘ishtdan naqshinkor terilgan. Keyingi asrlarda hovli atrofida yangi maqbaralar, masjid va xonaqoh qo‘shilib, majmua XVII asrgacha kengayib borgan. Bu yerda turli davrlar me’morchiligini bir joyda ko‘rish mumkin.","en":"Sultan Saodat is the burial ensemble of the Termez sayyids, an influential dynasty descended from the Prophet. Its oldest domed mausoleums date to the 10th–11th centuries and are laid in decorative fired brick. Over the following centuries new tombs, a mosque and a khanqah were added around the courtyard, and the ensemble kept growing until the 17th century. It shows several eras of architecture side by side."},
+    fakt: {"uz":"Majmua qariyb yetti asr davomida qurilgan — har bir maqbara o‘z davrining g‘isht terish uslubini saqlab qolgan.","en":"Built over nearly seven centuries, each tomb preserves the brick-laying style of its own era."},
+    ishVaqti: {"uz":"Har kuni, 09:00–18:00 (taxminiy)","en":"Daily, 09:00–18:00 (approx.)"},
+    rasmlar: ["images/sulton-saodat-1.webp","images/sulton-saodat-2.webp"],
   },
   {
-    id: 'qirqqiz',
-    rang: '#b8532f',
-    nom: { uz: 'Qirqqiz qal’asi', en: 'Kyrk Kyz Fortress' },
-    qisqaNom: { uz: 'Qirqqiz', en: 'Kyrk Kyz' },
-    turi: { uz: 'Arxeologik yodgorlik', en: 'Archaeological monument' },
-    davr: { uz: 'IX–X asrlar', en: '9th–10th centuries' },
-    koordinata: [37.266542, 67.290081], // islamicarchitecturalheritage.com (kirk-kiz-fortress)
+    id: "qirqqiz", rang: "#b8532f",
+    nom: {"uz":"Qirqqiz qal’asi","en":"Kyrk Kyz Fortress"},
+    qisqaNom: {"uz":"Qirqqiz","en":"Kyrk Kyz"},
+    davr: {"uz":"IX–X asrlar","en":"9th–10th centuries"},
+    koordinata: [37.266542,67.290081], // manba: https://www.islamicarchitecturalheritage.com/listings/kirk-kiz-fortress
     tashrifDaqiqa: 45,
-    narx: null,
-    bron: '/turlar/kampirtepa-qirq-qiz',
-    tavsif: {
-      uz: 'Somoniylar davriga oid sirli qal’a: xom g‘ishtdan qurilgan ulkan kvadrat bino va «qirq qiz» rivoyati.',
-      en: 'A mysterious Samanid-era fortress: a huge square mud-brick building and the legend of the “forty maidens”.',
-    },
-    tarix: {
-      uz: 'Qirqqiz — IX–X asrlarda xom g‘isht va paxsadan qurilgan, taxminan 54 × 54 metrli kvadrat bino. Har bir tomonining o‘rtasida ravoqli kirish, burchaklarida minorasimon bo‘rtmalar bor. Olimlar uning vazifasi haqida hozirgacha bahslashadi: karvonsaroy, xonaqoh, qo‘rg‘on yoki zodagonlar qarorgohi bo‘lgan deb taxmin qilinadi. Ichki xonalar va yo‘laklar qisman saqlangan.',
-      en: 'Kyrk Kyz is a square building of roughly 54 × 54 metres, raised in the 9th–10th centuries from mud brick and rammed earth. Each side has an arched entrance in the middle, and the corners carry tower-like buttresses. Scholars still debate its purpose: a caravanserai, a khanqah, a fortified manor or a noble residence. Some inner rooms and corridors survive.',
-    },
-    ishVaqti: { uz: 'Ochiq maydon, kunduzi', en: 'Open site, daylight hours' },
-    kirishNarxi: { uz: 'Joyida aniqlang', en: 'Confirm on site' },
-    tavsiyaVaqt: { uz: 'Ertalab yoki kechga yaqin (soya ko‘p)', en: 'Morning or late afternoon (more shade)' },
-    fakt: {
-      uz: 'Rivoyatga ko‘ra, bu qal’ada malika Guloyim boshchiligidagi qirq qiz yurtni bosqinchilardan himoya qilgan — nomi ham shundan.',
-      en: 'Legend says forty maidens led by Princess Gulayim defended the land from invaders here — hence the name.',
-    },
-    olibBorish: { uz: ['Yopiq, qulay poyabzal'], en: ['Closed, comfortable shoes'] },
-    rasmlar: ['images/qirqqiz-1.jpg', 'images/qirqqiz-2.jpg', 'images/qirqqiz-3.jpg'],
+    tavsif: {"uz":"Somoniylar davriga oid sirli qal’a: xom g‘ishtdan qurilgan ulkan kvadrat bino va «qirq qiz» rivoyati.","en":"A mysterious Samanid-era fortress: a huge square mud-brick building and the legend of the “forty maidens”."},
+    tarix: {"uz":"Qirqqiz — IX–X asrlarda xom g‘isht va paxsadan qurilgan, taxminan 54 × 54 metrli kvadrat bino. Har bir tomonining o‘rtasida ravoqli kirish, burchaklarida minorasimon bo‘rtmalar bor. Olimlar uning vazifasi haqida hozirgacha bahslashadi: karvonsaroy, xonaqoh, qo‘rg‘on yoki zodagonlar qarorgohi bo‘lgan deb taxmin qilinadi. Ichki xonalar va yo‘laklar qisman saqlangan.","en":"Kyrk Kyz is a square building of roughly 54 × 54 metres, raised in the 9th–10th centuries from mud brick and rammed earth. Each side has an arched entrance in the middle, and the corners carry tower-like buttresses. Scholars still debate its purpose: a caravanserai, a khanqah, a fortified manor or a noble residence. Some inner rooms and corridors survive."},
+    fakt: {"uz":"Rivoyatga ko‘ra, bu qal’ada malika Guloyim boshchiligidagi qirq qiz yurtni bosqinchilardan himoya qilgan — nomi ham shundan.","en":"Legend says forty maidens led by Princess Gulayim defended the land from invaders here — hence the name."},
+    ishVaqti: {"uz":"Ochiq maydon, kunduzi","en":"Open site, daylight hours"},
+    rasmlar: ["images/qirqqiz-1.webp","images/qirqqiz-2.webp"],
   },
   {
-    id: 'fayoztepa',
-    rang: '#c9861a',
-    nom: { uz: 'Fayoztepa', en: 'Fayaz Tepe' },
-    qisqaNom: { uz: 'Fayoztepa', en: 'Fayaz Tepe' },
-    turi: { uz: 'Buddaviylik monastiri', en: 'Buddhist monastery' },
-    davr: { uz: 'I–III asrlar', en: '1st–3rd centuries' },
-    koordinata: [37.28622, 67.18796], // mapcarta.com/W244130562 (OpenStreetMap)
+    id: "fayoztepa", rang: "#c9861a",
+    nom: {"uz":"Fayoztepa","en":"Fayaz Tepe"},
+    qisqaNom: {"uz":"Fayoztepa","en":"Fayaz Tepe"},
+    davr: {"uz":"I–III asrlar","en":"1st–3rd centuries"},
+    koordinata: [37.28622,67.18796], // manba: https://mapcarta.com/W244130562
     tashrifDaqiqa: 60,
-    narx: null,
-    bron: '/turlar/termiz-buddaviy-meros',
-    tavsif: {
-      uz: 'Kushon davriga oid buddaviylik monastiri: stupa, ibodatxona va rohiblar hovlisi.',
-      en: 'A Kushan-era Buddhist monastery with a stupa, a sanctuary and the monks’ courtyard.',
-    },
-    tarix: {
-      uz: 'Fayoztepa — Eski Termiz shahar devorlaridan tashqarida joylashgan, Kushon davriga oid buddaviylik monastiri. U 1968-yilda topilgan va arxeolog L. I. Albaum rahbarligida o‘rganilgan. Majmua ibodatxona, rohiblar yashagan hovli va xo‘jalik qismidan iborat, yonida stupa saqlangan. Bu yerdan devoriy rasmlar va haykaltaroshlik namunalari topilgan.',
-      en: 'Fayaz Tepe is a Kushan-era Buddhist monastery just outside the walls of Old Termez. It was discovered in 1968 and excavated under archaeologist L. I. Albaum. The complex consists of a sanctuary, the monks’ living courtyard and a service area, with a stupa beside it. Wall paintings and sculptures were found here.',
-    },
-    ishVaqti: { uz: 'Har kuni, 09:00–17:00 (taxminiy)', en: 'Daily, 09:00–17:00 (approx.)' },
-    kirishNarxi: { uz: 'Kassada aniqlang', en: 'Confirm at the ticket office' },
-    tavsiyaVaqt: { uz: 'Ertalab, quyosh qizdirmasdan', en: 'Morning, before the heat' },
-    fakt: {
-      uz: 'Bu yerda topilgan «Budda va ikki rohib» haykaltaroshlik kompozitsiyasi Toshkentdagi O‘zbekiston tarixi davlat muzeyida saqlanadi.',
-      en: 'The “Buddha with two monks” sculpture found here is kept in the State Museum of History of Uzbekistan in Tashkent.',
-    },
-    olibBorish: { uz: ['Bosh kiyim — soya kam'], en: ['A hat — little shade'] },
-    rasmlar: ['images/fayoztepa-1.jpg', 'images/fayoztepa-2.jpg', 'images/fayoztepa-3.jpg'],
+    tavsif: {"uz":"Kushon davriga oid buddaviylik monastiri: stupa, ibodatxona va rohiblar hovlisi.","en":"A Kushan-era Buddhist monastery with a stupa, a sanctuary and the monks’ courtyard."},
+    tarix: {"uz":"Fayoztepa — Eski Termiz shahar devorlaridan tashqarida joylashgan, Kushon davriga oid buddaviylik monastiri. U 1968-yilda topilgan va arxeolog L. I. Albaum rahbarligida o‘rganilgan. Majmua ibodatxona, rohiblar yashagan hovli va xo‘jalik qismidan iborat, yonida stupa saqlangan. Bu yerdan devoriy rasmlar va haykaltaroshlik namunalari topilgan.","en":"Fayaz Tepe is a Kushan-era Buddhist monastery just outside the walls of Old Termez. It was discovered in 1968 and excavated under archaeologist L. I. Albaum. The complex consists of a sanctuary, the monks’ living courtyard and a service area, with a stupa beside it. Wall paintings and sculptures were found here."},
+    fakt: {"uz":"Bu yerda topilgan «Budda va ikki rohib» haykaltaroshlik kompozitsiyasi Toshkentdagi O‘zbekiston tarixi davlat muzeyida saqlanadi.","en":"The “Buddha with two monks” sculpture found here is kept in the State Museum of History of Uzbekistan in Tashkent."},
+    ishVaqti: {"uz":"Har kuni, 09:00–17:00 (taxminiy)","en":"Daily, 09:00–17:00 (approx.)"},
+    rasmlar: ["images/fayoztepa-1.webp","images/fayoztepa-2.webp"],
   },
   {
-    id: 'qoratepa',
-    rang: '#6b4a9b',
-    nom: { uz: 'Qoratepa', en: 'Kara Tepe' },
-    qisqaNom: { uz: 'Qoratepa', en: 'Kara Tepe' },
-    turi: { uz: 'Buddaviylik g‘or ibodatxonasi', en: 'Buddhist cave temple' },
-    davr: { uz: 'I–IV asrlar', en: '1st–4th centuries' },
-    koordinata: [37.278442, 67.182671], // vici.org/vici/22559
+    id: "qoratepa", rang: "#6b4a9b",
+    nom: {"uz":"Qoratepa","en":"Kara Tepe"},
+    qisqaNom: {"uz":"Qoratepa","en":"Kara Tepe"},
+    davr: {"uz":"I–IV asrlar","en":"1st–4th centuries"},
+    koordinata: [37.278442,67.182671], // manba: https://vici.org/vici/22559/
     tashrifDaqiqa: 60,
-    narx: null,
-    tavsif: {
-      uz: 'Uch tepalikdagi buddaviylik majmuasi: qoyaga o‘yilgan g‘or ibodatxonalar va qadimiy bitiklar.',
-      en: 'A Buddhist complex on three hills: cave sanctuaries cut into the rock and ancient inscriptions.',
-    },
-    tarix: {
-      uz: 'Qoratepa — Eski Termizning shimoli-g‘arbiy qismidagi uch tepalikda joylashgan buddaviylik majmuasi. Bu yerda qoyaga o‘yilgan g‘or ibodatxonalar va yer ustidagi hovlili binolar uyg‘unlashgan. Kushon davrida yirik diniy markaz bo‘lgan majmuadan kxaroshthi, braxmi va baqtriya yozuvlaridagi bitiklar topilgan. Tadqiqotlar 1930-yillarda boshlangan va hanuz davom etmoqda.',
-      en: 'Kara Tepe is a Buddhist complex spread over three hills in the north-west of Old Termez. Cave sanctuaries cut into the hillside are combined with courtyard buildings above ground. A major religious centre in the Kushan era, it has yielded inscriptions in Kharoshthi, Brahmi and Bactrian scripts. Excavations began in the 1930s and continue today.',
-    },
-    ishVaqti: { uz: 'Oldindan kelishilgan vaqtda', en: 'By prior arrangement' },
-    kirishNarxi: { uz: 'Ruxsatnoma bilan, aniqlang', en: 'With a permit — please confirm' },
-    tavsiyaVaqt: { uz: 'Kunduzi, gid bilan', en: 'Daytime, with a guide' },
-    fakt: {
-      uz: 'Qoratepa Afg‘oniston chegarasiga juda yaqin — tashrif uchun odatda oldindan maxsus ruxsat olinadi.',
-      en: 'Kara Tepe lies right by the Afghan border, so visits usually need a special permit arranged in advance.',
-    },
-    olibBorish: { uz: ['Pasport va oldindan olingan ruxsatnoma', 'Fonar (g‘orlar ichi qorong‘i)'], en: ['Passport and a permit arranged in advance', 'A torch (the caves are dark)'] },
-    rasmlar: ['images/qoratepa-1.jpg', 'images/qoratepa-2.jpg', 'images/qoratepa-3.jpg'],
+    tavsif: {"uz":"Uch tepalikdagi buddaviylik majmuasi: qoyaga o‘yilgan g‘or ibodatxonalar va qadimiy bitiklar.","en":"A Buddhist complex on three hills: cave sanctuaries cut into the rock and ancient inscriptions."},
+    tarix: {"uz":"Qoratepa — Eski Termizning shimoli-g‘arbiy qismidagi uch tepalikda joylashgan buddaviylik majmuasi. Bu yerda qoyaga o‘yilgan g‘or ibodatxonalar va yer ustidagi hovlili binolar uyg‘unlashgan. Kushon davrida yirik diniy markaz bo‘lgan majmuadan kxaroshthi, braxmi va baqtriya yozuvlaridagi bitiklar topilgan. Tadqiqotlar 1930-yillarda boshlangan va hanuz davom etmoqda.","en":"Kara Tepe is a Buddhist complex spread over three hills in the north-west of Old Termez. Cave sanctuaries cut into the hillside are combined with courtyard buildings above ground. A major religious centre in the Kushan era, it has yielded inscriptions in Kharoshthi, Brahmi and Bactrian scripts. Excavations began in the 1930s and continue today."},
+    fakt: {"uz":"Qoratepa Afg‘oniston chegarasiga juda yaqin — tashrif uchun odatda oldindan maxsus ruxsat olinadi.","en":"Kara Tepe lies right by the Afghan border, so visits usually need a special permit arranged in advance."},
+    ishVaqti: {"uz":"Oldindan kelishilgan vaqtda","en":"By prior arrangement"},
+    rasmlar: ["images/qoratepa-1.webp","images/qoratepa-2.webp","images/qoratepa-3.webp"],
   },
   {
-    id: 'zurmala',
-    rang: '#3d8b4f',
-    nom: { uz: 'Zurmala minorasi', en: 'Zurmala Stupa' },
-    qisqaNom: { uz: 'Zurmala', en: 'Zurmala' },
-    turi: { uz: 'Buddaviylik stupasi', en: 'Buddhist stupa' },
-    davr: { uz: 'I–II asrlar', en: '1st–2nd centuries' },
-    koordinata: [37.263947, 67.2323], // vici.org/vici/22774
+    id: "zurmala", rang: "#3d8b4f",
+    nom: {"uz":"Zurmala minorasi","en":"Zurmala Stupa"},
+    qisqaNom: {"uz":"Zurmala","en":"Zurmala"},
+    davr: {"uz":"I–II asrlar","en":"1st–2nd centuries"},
+    koordinata: [37.263947,67.2323], // manba: https://vici.org/vici/22774/
     tashrifDaqiqa: 30,
-    narx: null,
-    tavsif: {
-      uz: 'O‘zbekistondagi eng qadimgi saqlanib qolgan inshootlardan biri — dalalar orasida qad rostlagan stupa.',
-      en: 'One of the oldest surviving structures in Uzbekistan — a stupa rising alone among the fields.',
-    },
-    tarix: {
-      uz: 'Zurmala — Kushon davrida xom g‘ishtdan qurilgan buddaviylik stupasi bo‘lib, O‘zbekistondagi eng qadimgi saqlanib qolgan inshootlardan biri. U Eski Termiz yaqinidagi dalalar orasida yolg‘iz minora kabi ko‘rinadi. Hozirgi balandligi taxminan 13 metr; qadimda u ancha baland bo‘lgan va sirti bezatilgan deb taxmin qilinadi.',
-      en: 'Zurmala is a Kushan-era Buddhist stupa built of mud brick and one of the oldest surviving structures in Uzbekistan. It rises like a lonely tower among the fields near Old Termez. Today it stands about 13 metres high; it was once considerably taller and is thought to have been decorated.',
-    },
-    ishVaqti: { uz: 'Ochiq maydon, kunduzi', en: 'Open site, daylight hours' },
-    kirishNarxi: { uz: 'Odatda bepul (aniqlang)', en: 'Usually free (please confirm)' },
-    tavsiyaVaqt: { uz: 'Kechga yaqin — quyosh botishidagi manzara', en: 'Late afternoon — sunset views' },
-    fakt: {
-      uz: 'Xalq uni «minora» deb ataydi, aslida esa bu stupa — Budda xotirasiga atalgan muqaddas inshoot.',
-      en: 'Locals call it a “minaret”, but it is really a stupa — a sacred Buddhist monument.',
-    },
-    olibBorish: { uz: ['Quyoshdan saqlovchi krem'], en: ['Sunscreen'] },
-    rasmlar: ['images/zurmala-1.jpg', 'images/zurmala-2.jpg', 'images/zurmala-3.jpg'],
+    tavsif: {"uz":"O‘zbekistondagi eng qadimgi saqlanib qolgan inshootlardan biri — dalalar orasida qad rostlagan stupa.","en":"One of the oldest surviving structures in Uzbekistan — a stupa rising alone among the fields."},
+    tarix: {"uz":"Zurmala — Kushon davrida xom g‘ishtdan qurilgan buddaviylik stupasi bo‘lib, O‘zbekistondagi eng qadimgi saqlanib qolgan inshootlardan biri. U Eski Termiz yaqinidagi dalalar orasida yolg‘iz minora kabi ko‘rinadi. Hozirgi balandligi taxminan 13 metr; qadimda u ancha baland bo‘lgan va sirti bezatilgan deb taxmin qilinadi.","en":"Zurmala is a Kushan-era Buddhist stupa built of mud brick and one of the oldest surviving structures in Uzbekistan. It rises like a lonely tower among the fields near Old Termez. Today it stands about 13 metres high; it was once considerably taller and is thought to have been decorated."},
+    fakt: {"uz":"Xalq uni «minora» deb ataydi, aslida esa bu stupa — Budda xotirasiga atalgan muqaddas inshoot.","en":"Locals call it a “minaret”, but it is really a stupa — a sacred Buddhist monument."},
+    ishVaqti: {"uz":"Ochiq maydon, kunduzi","en":"Open site, daylight hours"},
+    rasmlar: ["images/zurmala-1.webp","images/zurmala-2.webp"],
   },
 ];
 
-// Sayohat boshlanadigan joy (mehmonxona yoki shahar markazi)
-const BOSHLANISH = {
-  nom: { uz: 'Shahar markazi', en: 'City centre' },
-  izoh: { uz: 'Mehmonxona / Termiz markazi', en: 'Hotel / central Termez' },
-  koordinata: [37.2242, 67.2783], // TEKSHIRING: o‘z mehmonxonangiz koordinatasini qo‘ying
-};
-
-// "Barcha yo‘nalishlar" — 1 kunlik marshrut tartibi. 'tushlik' — tushlik tanaffusi joyi.
 const KUNLIK_REJA = {
-  boshlanish: '09:00',
-  tartib: ['qirqqiz', 'sulton-saodat', 'zurmala', 'fayoztepa', 'tushlik', 'qoratepa', 'termiz-ota'],
+  boshlanish: "09:00",
+  tartib: ["qirqqiz","sulton-saodat","zurmala","fayoztepa","tushlik","qoratepa","termiz-ota"],
   tushlikDaqiqa: 60,
-  tushlikNomi: { uz: 'Tushlik — milliy taomlar', en: 'Lunch — local cuisine' },
-  narx: null,
-  bron: '/turlar/termiz-6-yonalish',
 };
 
-// Umumiy sozlamalar
-const SOZLAMALAR = {
-  yakkaBoshlanish: '09:00',                 // bitta yo‘nalish rejasi boshlanadigan vaqt
-  transport: { uz: 'Avtomobil', en: 'Car' },
-  ortachaTezlik: 30,                        // km/soat, shahar ichida
-  yolKoeffitsiyenti: 1.35,                  // to‘g‘ri chiziqdan yo‘l necha barobar uzun
-  toxtashDaqiqa: 5,                         // to‘xtash va mashina qo‘yish uchun
-  yolXizmati: 'https://router.project-osrm.org/route/v1/driving/', // haqiqiy yo‘l chizig‘i; '' — o‘chirish
-  telefon: '+998 94 466 98 98',
-  valyuta: { uz: 'so‘m', en: 'UZS' },
-};
+// Yo‘l vaqti: to‘g‘ri masofa × koeffitsiyent, o‘rtacha tezlik va to‘xtash (5 daqiqaga yaxlitlanadi).
+const SOZLAMALAR = { ortachaTezlik: 30, yolKoeffitsiyenti: 1.35, toxtashDaqiqa: 5 };
 
-// Xarita ko‘rinishlari
-const XARITA = {
-  viloyat: { markaz: [38.05, 67.55], zoom: 8 },  // Surxondaryo viloyati
-  shahar: { markaz: [37.25, 67.25], zoom: 12 },  // Termiz
-  joyZoom: 16,
-};
-
-// "Nima olib borish kerak" — hamma yo‘nalishlar uchun
-const UMUMIY_MASLAHATLAR = {
-  uz: ['Ichimlik suvi (yozda kishi boshiga 1,5 litr)', 'Bosh kiyim, quyosh ko‘zoynagi va krem', 'Qulay, yopiq poyabzal — yo‘llar notekis', 'Pasport', 'Naqd pul — kassalarda karta o‘tmasligi mumkin'],
-  en: ['Drinking water (1.5 litres per person in summer)', 'Hat, sunglasses and sunscreen', 'Comfortable closed shoes — paths are uneven', 'Passport', 'Cash — ticket offices may not take cards'],
-};
-
-// Ziyoratgohlar uchun kiyinish odobi
-const ZIYORAT_ODOBI = {
-  uz: ['Ayollar: ro‘mol, yelka va tizzani yopadigan kiyim', 'Erkaklar: uzun shim, yelkasi yopiq kiyim', 'Maqbara ichida ovozni past tuting', 'Suratga olishdan oldin ruxsat so‘rang'],
-  en: ['Women: a headscarf and clothes covering shoulders and knees', 'Men: long trousers and covered shoulders', 'Keep your voice low inside the mausoleums', 'Ask before taking photos'],
-};
-
-// Interfeys matnlari
-const MATN = {
-  uz: {
-    brand: 'Termiz · sayohat',
-    sarlavha: 'Termiz bo‘ylab sayohat — 6 ta turistik yo‘nalish',
-    shior: 'Amudaryo bo‘yidagi qadimiy shahar: buddaviylik yodgorliklari, ziyoratgohlar va qal’alar. Yo‘nalishni tanlang — xarita, yo‘l va soatma-soat reja tayyor.',
-    statYonalish: '6 ta yo‘nalish', statTarix: '2000 yildan ortiq tarix', statKun: '1 kunlik to‘liq marshrut',
-    xaritadaKorish: 'Xaritada ko‘rish',
-    barchasiNom: 'Barcha yo‘nalishlar xaritada',
-    barchasiTavsif: '6 ta joy bitta to‘liq kunlik marshrutda: mantiqiy tartib, yo‘l vaqti va tushlik bilan.',
-    barchasiQisqa: '1 kunlik marshrut',
-    joylar6: '6 ta joy',
-    orqaga: 'Barcha yo‘nalishlar',
-    qatlamXarita: 'Xarita', qatlamSputnik: 'Sun’iy yo‘ldosh',
-    reja: 'Sayohat rejasi',
-    jamiDavomiylik: 'Jami davomiylik', jamiMasofa: 'Jami masofa', joylarSoni: 'Joylar', transport: 'Transport',
-    olibBorish: 'Nima olib borish kerak', kiyinishOdobi: 'Ziyoratgohlarda kiyinish odobi',
-    jonash: 'Mehmonxonadan jo‘nash', yetibKelish: 'Yetib kelish', ekskursiya: 'Ekskursiya', ziyorat: 'Ziyorat va ekskursiya',
-    qaytish: 'Qaytish yo‘li', qaytibKelish: 'Mehmonxonaga qaytib kelish', tushlik: 'Tushlik',
-    soat: 'soat', daq: 'daq', km: 'km',
-    ishVaqti: 'Ish vaqti', kirishNarxi: 'Kirish narxi', tavsiyaVaqt: 'Tavsiya etilgan vaqt', fakt: 'Qiziqarli fakt',
-    narx: 'Narx', narxSorov: 'so‘rov bo‘yicha',
-    taxminiy: 'Vaqt va masofalar taxminiy: yo‘l sharoitiga qarab o‘zgarishi mumkin.',
-    hoverMaslahat: 'Joy belgisi ustiga sichqonchani olib boring — batafsil ma’lumot chiqadi.',
-    bosishMaslahat: 'Joy belgisiga bosing — batafsil ma’lumot ochiladi.',
-    xaritaXato: 'Xarita yuklanmadi. Internet aloqasini tekshirib, sahifani yangilang.',
-    rasmTezOrada: 'Rasm tez orada',
-    bronQilish: 'Bron qilish', qongiroq: 'Qo‘ng‘iroq qilish',
-    oldingi: 'Oldingi rasm', keyingi: 'Keyingi rasm',
-    yopish: 'Yopish',
-    xaritaniFaollashtirish: 'Kattalashtirish uchun xaritaga bosing',
-    kun: 'kun',
-  },
-  en: {
-    brand: 'Termez · travel',
-    sarlavha: 'Exploring Termez — 6 tourist routes',
-    shior: 'An ancient city on the Amu Darya: Buddhist monuments, shrines and fortresses. Pick a route — the map, the road and an hour-by-hour plan are ready.',
-    statYonalish: '6 routes', statTarix: 'Over 2,000 years of history', statKun: 'A full one-day route',
-    xaritadaKorish: 'View on map',
-    barchasiNom: 'All routes on the map',
-    barchasiTavsif: 'All 6 sites in one full-day route: a logical order, travel times and a lunch break.',
-    barchasiQisqa: 'One-day route',
-    joylar6: '6 sites',
-    orqaga: 'All routes',
-    qatlamXarita: 'Map', qatlamSputnik: 'Satellite',
-    reja: 'Travel plan',
-    jamiDavomiylik: 'Total time', jamiMasofa: 'Total distance', joylarSoni: 'Sites', transport: 'Transport',
-    olibBorish: 'What to bring', kiyinishOdobi: 'Dress code at shrines',
-    jonash: 'Leave the hotel', yetibKelish: 'Arrive', ekskursiya: 'Guided visit', ziyorat: 'Pilgrimage and guided visit',
-    qaytish: 'Drive back', qaytibKelish: 'Back at the hotel', tushlik: 'Lunch',
-    soat: 'h', daq: 'min', km: 'km',
-    ishVaqti: 'Opening hours', kirishNarxi: 'Entry fee', tavsiyaVaqt: 'Best time to visit', fakt: 'Fun fact',
-    narx: 'Price', narxSorov: 'on request',
-    taxminiy: 'Times and distances are estimates and may vary with road conditions.',
-    hoverMaslahat: 'Hover over a site marker to see details.',
-    bosishMaslahat: 'Tap a site marker to see details.',
-    xaritaXato: 'The map could not load. Check your internet connection and reload the page.',
-    rasmTezOrada: 'Photo coming soon',
-    bronQilish: 'Book now', qongiroq: 'Call us',
-    oldingi: 'Previous photo', keyingi: 'Next photo',
-    yopish: 'Close',
-    xaritaniFaollashtirish: 'Click the map to enable zoom',
-    kun: 'day',
-  },
+// Suratlar Wikimedia Commons’dan: [fayl, muallif, litsenziya, manba sahifasi]
+const RASM_MANBALARI = [
+  ["images/termiz-ota-1.webp","Kraftabbas","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:%D0%A2%D0%B5%D1%80%D0%BC%D0%B5%D0%B7._%D0%9C%D0%B0%D0%B2%D0%B7%D0%BE%D0%BB%D0%B5%D0%B9_%D0%90%D0%BB%D1%8C-_%D0%A5%D0%B0%D0%BA%D0%B8%D0%BC_%D0%B0%D1%82-%D0%A2%D0%B5%D1%80%D0%BC%D0%B5%D0%B7%D0%B8.jpg"],
+  ["images/termiz-ota-2.webp","Umarov Lochin Ibragimovich","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:22%D0%90%D0%BB-%D0%A5%D0%B0%D0%BA%D0%B8%D0%BC_%D0%A2%D0%B5%D1%80%D0%BC%D0%B8%D0%B7%D0%B8%D0%B9.jpg"],
+  ["images/sulton-saodat-1.webp","Farkhod Sayd","CC0","https://commons.wikimedia.org/wiki/File:Sulton_Saodat_Komplex.jpg"],
+  ["images/sulton-saodat-2.webp","Daniel Rogalsky","Public domain","https://commons.wikimedia.org/wiki/File:Termez_Sultan-Saodat.jpg"],
+  ["images/qirqqiz-1.webp","Jonibek Qo‘zimurodov","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Qirqqiz_qal%CA%BCasi_markaziy_qismi.jpg"],
+  ["images/qirqqiz-2.webp","O‘zbekiston Madaniy meros agentligi","CC BY 4.0","https://commons.wikimedia.org/wiki/File:Qirq_qiz.jpg"],
+  ["images/fayoztepa-1.webp","Jona Lendering","CC0","https://commons.wikimedia.org/wiki/File:Fayaz_Tepe%2C_Stupa.jpg"],
+  ["images/fayoztepa-2.webp","Arian Zwegers","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Termiz%2C_Fayoz-Tepe_%286240998331%29.jpg"],
+  ["images/qoratepa-1.webp","Ab Langereis","CC0","https://commons.wikimedia.org/wiki/File:Kara_Tepe%2C_West%2C_Round_Stupa_100-600_CE.jpg"],
+  ["images/qoratepa-2.webp","Jona Lendering","CC0","https://commons.wikimedia.org/wiki/File:Kara_Tepe%2C_North%2C_general_view.jpg"],
+  ["images/qoratepa-3.webp","Ab Langereis","CC0","https://commons.wikimedia.org/wiki/File:Kara_Tepe%2C_West%2C_Inside_a_cave.jpg"],
+  ["images/zurmala-1.webp","Muso","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Zurmala_Stupa.jpg"],
+  ["images/zurmala-2.webp","Panpanchik","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Zurmala_Stupa_Side_View_Termez.jpg"],
+];
+</script>
+<script>
+/* =====================================================================
+   JONLI XARITA SOZLAMALARI — kerak bo‘lsa shu yerni o‘zgartiring.
+   Obidalar, koordinatalar va tartib yuqoridagi ma’lumotlar blokida.
+   ===================================================================== */
+const JONLI = {
+  sarlavha: ['Termiz bo‘ylab: 6 ta tarixiy yo‘nalish', 'Termez in a Day: 6 Historic Sites'],
+  // Kalitsiz xarita manbalari
+  sunniyYoldosh: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  yozuvlar: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+  relyef: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
+  yolXizmati: 'https://router.project-osrm.org/route/v1/driving/', // haqiqiy yo‘l shakli; '' — to‘g‘ri chiziq
+  relyefKuchi: 1.5,          // tog‘lar balandligini kuchaytirish
+  mashinalar: 70,            // sayohat yo‘llaridagi mashinalar
+  qoshimchaMashinalar: 30,   // shahar ko‘chalaridagi mashinalar
+  odamlar: 14,               // har bir obida atrofida yuradigan odamlar
+  markazdagiOdamlar: 26,     // boshlanish joyi (shahar markazi) atrofida
+  bulutlar: true,
+  sayohatTezligi: 1,         // 2 — ikki barobar tez, 0.5 — sekinroq
+  harakatTezligi: 2,         // mashina va odamlar real tezlikdan necha barobar tez ko‘rinadi
+  // Shahar ichidagi qo‘shimcha harakat uchun yo‘nalishlar ([kenglik, uzunlik] juftlari)
+  shaharYollari: [
+    [[37.2242, 67.2783], [37.2864, 67.3097]],       // markaz → aeroport
+    [[37.2242, 67.2783], [37.2560, 67.2560]],       // markaz → shimoli-g‘arb
+    [[37.2300, 67.2500], [37.2320, 67.3300]],       // g‘arbdan sharqqa
+  ],
+  bron: '/turlar/termiz-6-yonalish#bron-forma',
+  turpaket: '/turlar/termiz-6-yonalish', // WebGL bo‘lmasa, shu sahifaga havola beriladi
 };
 </script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Manrope:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
 <style>
 :root {
-  --qum: #f4ebdc; --qum-2: #eadbc3; --oq: #fffaf2;
-  --terra: #b8532f; --terra-d: #8e3c1f;
-  --amu: #1d6c93; --amu-d: #124c69;
-  --siyoh: #2a211b; --matn: #5e4f43; --chiziq: rgba(42, 33, 27, .12);
-  --soya: 0 1px 2px rgba(42, 33, 27, .06), 0 14px 34px -16px rgba(42, 33, 27, .35);
-  --serif: 'Fraunces', Georgia, serif;
-  --sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --shisha: rgba(14, 22, 30, .84); --shisha-2: rgba(14, 22, 30, .86); --chiziq: rgba(255, 255, 255, .16);
+  --oq: #fff; --xira: rgba(255, 255, 255, .72); --urg: #ffcf7a; --jonli: #ff4d4d; --teal: #19a3a3;
+  --sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif; --serif: 'Fraunces', Georgia, serif;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; }
-body { font-family: var(--sans); background: var(--qum); color: var(--siyoh); -webkit-font-smoothing: antialiased; }
-img { max-width: 100%; }
-button { font: inherit; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #06090d; color: var(--oq); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }
 a { color: inherit; }
-:focus-visible { outline: 3px solid var(--amu); outline-offset: 2px; }
 [hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--urg); outline-offset: 2px; }
 .ikon { width: 1em; height: 1em; flex: none; }
+#map { position: absolute; inset: 0; background: #05080d; transition: background-color .6s; }
+#map.osmon { background: linear-gradient(180deg, #7fb0dc 0%, #cfe2ee 38%, #c9bc9c 62%, #b7a681 100%); }
+.bulut-qatlam { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.shisha { background: var(--shisha); border: 1px solid var(--chiziq); box-shadow: 0 12px 34px -12px rgba(0, 0, 0, .6); }
 
-/* Tepa panel */
-.topbar { position: sticky; top: 0; z-index: 1200; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px clamp(16px, 4vw, 40px); background: rgba(244, 235, 220, .9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--chiziq); }
-.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; text-decoration: none; letter-spacing: -.01em; }
-.brand-belgi { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--terra), var(--amu)); box-shadow: 0 4px 12px -4px rgba(29, 108, 147, .6); }
-.brand-belgi .ikon { width: 19px; height: 19px; }
-.til { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--oq); border: 1px solid var(--chiziq); }
-.til button { border: 0; background: none; font-weight: 800; font-size: 12px; letter-spacing: .04em; padding: 7px 12px; border-radius: 999px; cursor: pointer; color: var(--matn); transition: background .2s, color .2s; }
-.til button[aria-pressed="true"] { background: var(--siyoh); color: #fff; }
+/* Yuklanish */
+.yuklanish { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, #13324a, #05080c 70%); transition: opacity .9s; }
+.yuklanish.tayyor { opacity: 0; pointer-events: none; }
+.yuklanish div { display: grid; justify-items: center; gap: 14px; font-weight: 700; color: var(--xira); text-align: center; padding: 24px; }
+.yuklanish i { width: 54px; height: 54px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .15); border-top-color: var(--urg); animation: aylan 1s linear infinite; }
+@keyframes aylan { to { transform: rotate(360deg); } }
 
-/* Bosh sahifa */
-.hero { position: relative; max-width: 1240px; margin: 0 auto; padding: clamp(32px, 6vw, 72px) clamp(16px, 4vw, 40px) 8px; }
-.hero-ustki { display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--terra); }
-.hero h1 { position: relative; font-family: var(--serif); font-weight: 600; font-size: clamp(2.1rem, 5.2vw, 3.8rem); line-height: 1.04; letter-spacing: -.025em; margin: 12px 0 16px; max-width: 17ch; }
-.hero p { position: relative; max-width: 60ch; margin: 0; font-size: clamp(1rem, 1.6vw, 1.12rem); line-height: 1.6; color: var(--matn); }
-.statlar { position: relative; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; padding: 0; list-style: none; }
-.statlar li { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--oq); border: 1px solid var(--chiziq); font-size: .85rem; font-weight: 700; }
-.statlar .ikon { color: var(--terra); }
+/* Yuqori panel */
+.hud { position: absolute; z-index: 10; top: 14px; left: 14px; max-width: min(520px, calc(100% - 28px)); display: flex; gap: 12px; align-items: center; padding: 10px 16px 10px 12px; border-radius: 16px; }
+.jonli { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 999px; background: rgba(255, 77, 77, .16); color: #ffb3b3; font-size: .72rem; font-weight: 800; letter-spacing: .12em; flex: none; }
+.jonli i { width: 8px; height: 8px; border-radius: 50%; background: var(--jonli); box-shadow: 0 0 0 0 rgba(255, 77, 77, .7); animation: puls 1.6s infinite; }
+@keyframes puls { 70% { box-shadow: 0 0 0 9px rgba(255, 77, 77, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 77, 77, 0); } }
+.hud h1 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: clamp(1rem, 2.1vw, 1.28rem); line-height: 1.2; }
+.hud p { margin: 2px 0 0; color: var(--xira); font-size: .8rem; font-weight: 600; }
+.hud .soat { color: var(--urg); font-variant-numeric: tabular-nums; }
 
-.kartalar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 22px; max-width: 1240px; margin: 0 auto; padding: 26px clamp(16px, 4vw, 40px) 72px; }
-.karta { --c: var(--terra); position: relative; display: flex; flex-direction: column; background: var(--oq); border-radius: 22px; overflow: hidden; box-shadow: var(--soya); text-decoration: none; color: inherit;
-  transition: transform .3s cubic-bezier(.2, .7, .2, 1), box-shadow .3s; animation: chiqish .6s both; }
-.karta:hover { transform: translateY(-5px); box-shadow: 0 1px 2px rgba(42, 33, 27, .06), 0 24px 44px -18px rgba(42, 33, 27, .45); }
-.karta-rasm { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--c); }
-.karta-rasm img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .7s cubic-bezier(.2, .7, .2, 1); }
-.karta:hover .karta-rasm img { transform: scale(1.06); }
-.karta-rasm::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(20, 14, 10, .55)); }
-.karta-raqam { position: absolute; z-index: 1; top: 14px; left: 14px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font-weight: 800; border: 2px solid rgba(255, 255, 255, .85); }
-.karta-davr { position: absolute; z-index: 1; left: 14px; bottom: 12px; padding: 6px 11px; border-radius: 999px; font-size: .78rem; font-weight: 800; color: #fff; background: rgba(20, 14, 10, .38); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, .25); }
-.karta-tur { position: absolute; z-index: 1; right: 14px; top: 14px; padding: 6px 10px; border-radius: 999px; font-size: .72rem; font-weight: 800; background: var(--oq); color: var(--c); }
-.karta-body { display: flex; flex-direction: column; gap: 10px; flex: 1; padding: 18px 20px 20px; border-top: 4px solid var(--c); }
-.karta h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 1.32rem; line-height: 1.2; letter-spacing: -.01em; }
-.karta p { margin: 0; color: var(--matn); font-size: .94rem; line-height: 1.55; }
-.chiplar { display: flex; flex-wrap: wrap; gap: 7px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--qum); color: var(--matn); font-size: .78rem; font-weight: 700; }
-.chip .ikon { color: var(--c); }
-.karta-pastki { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px dashed var(--chiziq); }
-.narx small { display: block; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--matn); }
-.narx strong { font-size: 1.02rem; }
-.korish { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; background: color-mix(in srgb, var(--c) 12%, transparent); color: var(--c); font-weight: 800; font-size: .85rem; white-space: nowrap; transition: background .2s, color .2s; }
-.karta:hover .korish { background: var(--c); color: #fff; }
+.asboblar { position: absolute; z-index: 10; top: 14px; right: 14px; display: flex; gap: 6px; padding: 5px; border-radius: 14px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 28px); }
+.asboblar button, .asboblar a { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 11px; border: 0; border-radius: 10px; background: transparent; font-size: .78rem; font-weight: 800; text-decoration: none; transition: background .2s; }
+.asboblar button:hover, .asboblar a:hover { background: rgba(255, 255, 255, .1); }
+.asboblar button[aria-pressed="true"] { background: rgba(255, 255, 255, .92); color: #0e161e; }
+.asboblar .ikon { width: 17px; height: 17px; }
+.til { display: inline-flex; border-radius: 10px; background: rgba(255, 255, 255, .08); }
+.til button { padding: 0 9px; }
 
-.karta--barchasi { background: linear-gradient(155deg, var(--amu-d), var(--amu) 52%, var(--terra)); color: #fff; }
-.karta--barchasi .karta-rasm { background: transparent; aspect-ratio: 16 / 10; }
-.karta--barchasi .karta-rasm::after { display: none; }
-.karta--barchasi .karta-body { border-top-color: rgba(255, 255, 255, .25); }
-.karta--barchasi p, .karta--barchasi .narx small { color: rgba(255, 255, 255, .82); }
-.karta--barchasi .chip { background: rgba(255, 255, 255, .14); color: #fff; }
-.karta--barchasi .chip .ikon { color: #ffd59a; }
-.karta--barchasi .karta-pastki { border-top-color: rgba(255, 255, 255, .25); }
-.karta--barchasi .korish { background: #fff; color: var(--amu-d); }
-.karta--barchasi:hover .korish { background: #ffd59a; color: var(--siyoh); }
-.mini-xarita { width: 100%; height: 100%; display: block; }
-@media (min-width: 1000px) {
-  .karta--barchasi { grid-column: 1 / -1; flex-direction: row; }
-  .karta--barchasi .karta-rasm { flex: 0 0 46%; aspect-ratio: auto; min-height: 280px; }
-  .karta--barchasi .karta-body { border-top: 0; border-left: 1px solid rgba(255, 255, 255, .2); padding: 34px 38px; justify-content: center; }
-  .karta--barchasi h2 { font-size: 1.9rem; }
-  .karta--barchasi p { font-size: 1.02rem; max-width: 52ch; }
-  .karta--barchasi .karta-pastki { margin-top: 10px; }
+/* Ma’lumot kartochkasi */
+.karta { position: absolute; z-index: 12; top: 84px; right: 14px; width: min(370px, calc(100% - 28px)); max-height: calc(100% - 200px); display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; animation: kir .45s cubic-bezier(.2, .7, .2, 1); }
+@keyframes kir { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.karta-rasm { position: relative; aspect-ratio: 16 / 9; flex: none; background: linear-gradient(135deg, var(--c, #19a3a3), #0e161e); overflow: hidden; }
+.karta-rasm img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s; }
+.karta-rasm img.ko-rin { opacity: 1; }
+.karta-rasm::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, rgba(8, 12, 16, .7)); }
+.karta-raqam { position: absolute; z-index: 1; left: 14px; bottom: 12px; display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: .8rem; }
+.karta-raqam b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--c); border: 2px solid #fff; }
+.karta-yop { position: absolute; z-index: 2; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(8, 12, 16, .55); font-size: 20px; line-height: 1; }
+.karta-body { padding: 14px 16px 16px; overflow: auto; }
+.karta-ust { color: var(--urg); font-size: .76rem; font-weight: 800; letter-spacing: .04em; }
+.karta h2 { margin: 6px 0 8px; font-family: var(--serif); font-weight: 600; font-size: 1.22rem; line-height: 1.25; }
+.karta p { margin: 0 0 10px; color: var(--xira); font-size: .86rem; line-height: 1.55; }
+.karta .fakt { padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .07); color: #f1e7d0; }
+.karta-tugmalar { display: flex; gap: 8px; margin-top: 4px; }
+.karta-tugmalar button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-radius: 12px; border: 1px solid var(--chiziq); background: rgba(255, 255, 255, .06); font-weight: 800; font-size: .84rem; }
+.karta-tugmalar .asosiy { background: var(--urg); color: #1b1408; border-color: transparent; }
+
+/* Pastki yo‘l chizig‘i */
+.pastki { position: absolute; z-index: 11; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(980px, calc(100% - 28px)); display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 20px; }
+.boshlash { display: inline-flex; align-items: center; gap: 8px; flex: none; height: 50px; padding: 0 18px 0 14px; border: 0; border-radius: 14px; background: var(--urg); color: #1b1408; font-weight: 800; font-size: .92rem; box-shadow: 0 6px 20px -6px rgba(255, 207, 122, .7); }
+.boshlash .ikon { width: 22px; height: 22px; }
+.boshlash.chaqir { animation: chaqir 2.2s ease-in-out infinite; }
+@keyframes chaqir { 50% { box-shadow: 0 0 0 8px rgba(255, 207, 122, .25), 0 6px 20px -6px rgba(255, 207, 122, .7); } }
+.toxtashlar { display: flex; gap: 6px; margin: 0; padding: 2px; list-style: none; overflow-x: auto; scrollbar-width: none; flex: 1; scroll-behavior: smooth; }
+.toxtashlar::-webkit-scrollbar { display: none; }
+.toxtashlar button { display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 12px 0 6px; border-radius: 13px; border: 1px solid transparent; background: rgba(255, 255, 255, .06); white-space: nowrap; text-align: left; transition: background .25s, border-color .25s; }
+.toxtashlar button:hover { background: rgba(255, 255, 255, .12); }
+.toxtashlar button[aria-current="true"] { background: rgba(255, 255, 255, .16); border-color: var(--c); }
+.toxtashlar b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--c); font-size: .8rem; border: 2px solid rgba(255, 255, 255, .85); flex: none; }
+.toxtashlar span { display: grid; font-weight: 800; font-size: .8rem; line-height: 1.2; }
+.toxtashlar small { color: var(--xira); font-weight: 700; font-size: .72rem; }
+.toxtashlar li.otdi b { box-shadow: 0 0 0 3px rgba(255, 207, 122, .5); }
+
+.havolalar { position: absolute; z-index: 9; left: 14px; bottom: 96px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.havolalar a, .havolalar button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 999px; font-size: .78rem; font-weight: 800; text-decoration: none; border: 1px solid var(--chiziq); }
+.havolalar .bron { background: var(--urg); color: #1b1408; border-color: transparent; }
+
+/* Xaritadagi obidalar */
+.obida { --s: 46px; position: relative; width: var(--s); height: var(--s); cursor: pointer; transition: transform .3s cubic-bezier(.2, .7, .2, 1), width .3s, height .3s; }
+.obida-tashqi { cursor: pointer; will-change: transform; }
+.obida-foto { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; border: 3px solid #fff; background: var(--c); box-shadow: 0 0 0 3px var(--c), 0 10px 22px rgba(0, 0, 0, .55); }
+.obida-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.obida-ikon { display: grid; place-items: center; width: 100%; height: 100%; color: #fff; }
+.obida-ikon .ikon { width: 55%; height: 55%; }
+.obida b { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #0e161e; color: #fff; font-size: 11px; border: 2px solid #fff; }
+.obida span { position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 4px 9px; border-radius: 999px; background: rgba(14, 22, 30, .82); color: #fff; font-size: 11.5px; font-weight: 800; border-bottom: 2px solid var(--c); pointer-events: none; }
+.obida:hover { transform: scale(1.08); }
+.obida.faol { --s: 64px; }
+#map.uzoq .obida:not(.faol) { --s: 34px; }
+#map.yer .obida-tashqi:not(.boshi) { visibility: hidden; }
+#map.yer .obida span { display: none; }
+#map.uzoq .obida:not(.faol) b { width: 18px; height: 18px; font-size: 10px; top: -5px; right: -5px; }
+#map.uzoq .obida:not(.faol) span { font-size: 10.5px; padding: 3px 7px; top: calc(100% + 4px); }
+.obida.faol::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 3px solid var(--c); animation: halqa 1.8s ease-out infinite; }
+@keyframes halqa { from { transform: scale(1); opacity: .9; } to { transform: scale(1.8); opacity: 0; } }
+
+dialog { max-width: min(560px, calc(100% - 32px)); max-height: 80vh; border: 1px solid var(--chiziq); border-radius: 18px; background: #101820; color: #fff; padding: 20px 22px; }
+dialog::backdrop { background: rgba(0, 0, 0, .55); }
+dialog h2 { margin: 0 0 10px; font-family: var(--serif); font-weight: 600; font-size: 1.2rem; }
+dialog ul { margin: 0; padding-left: 18px; color: var(--xira); font-size: .82rem; line-height: 1.6; }
+dialog button { margin-top: 14px; padding: 9px 16px; border-radius: 10px; border: 0; background: var(--urg); color: #1b1408; font-weight: 800; }
+.xato { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: #0b1218; text-align: center; }
+.xato div { max-width: 440px; display: grid; gap: 14px; justify-items: center; color: var(--xira); }
+.xato a { padding: 11px 16px; border-radius: 12px; background: var(--urg); color: #1b1408; font-weight: 800; text-decoration: none; }
+
+.maplibregl-ctrl-bottom-right { bottom: 92px; }
+.maplibregl-ctrl-top-right { top: 66px; }
+.maplibregl-ctrl-group { background: var(--shisha-2); }
+.maplibregl-ctrl-group button + button { border-top-color: var(--chiziq); }
+.maplibregl-ctrl button .maplibregl-ctrl-icon { filter: invert(1); }
+.maplibregl-ctrl-attrib.maplibregl-compact { background: rgba(255, 255, 255, .85); color: #222; }
+
+@media (max-width: 760px) {
+  .hud { top: 10px; left: 10px; padding: 8px 12px 8px 10px; gap: 9px; max-width: calc(100% - 20px); }
+  .hud p { font-size: .72rem; }
+  .asboblar { top: auto; bottom: 86px; right: 10px; }
+  .asboblar .matn { display: none; }
+  .karta { top: auto; left: 10px; right: 10px; bottom: 140px; width: auto; max-height: 44%; }
+  .karta-rasm { aspect-ratio: 21 / 9; }
+  .pastki { bottom: 10px; width: calc(100% - 20px); padding: 6px; gap: 6px; }
+  .boshlash { height: 46px; padding: 0 12px; }
+  .boshlash .matn { display: none; }
+  .toxtashlar button { height: 46px; }
+  .havolalar { display: none; }
+  .maplibregl-ctrl-top-right { top: 64px; }
+  .maplibregl-ctrl-bottom-right { bottom: 132px; }
 }
-.mini-xarita .yol { stroke-dasharray: 2 9; stroke-linecap: round; animation: oqim 1.6s linear infinite; }
-
-@keyframes chiqish { from { opacity: 0; transform: translateY(14px); } }
-@keyframes oqim { to { stroke-dashoffset: -22; } }
-
-/* Xarita ko‘rinishi */
-body.is-map { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-body.is-map main { flex: 1; min-height: 0; display: flex; }
-.view-map { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.map-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px clamp(12px, 2vw, 20px); background: var(--oq); border-bottom: 1px solid var(--chiziq); position: relative; z-index: 1100; }
-.btn-orqaga { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--chiziq); background: var(--oq); font-weight: 800; font-size: .88rem; cursor: pointer; color: var(--siyoh); text-decoration: none; transition: background .2s; }
-.btn-orqaga:hover { background: var(--qum); }
-.map-title { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-.map-title strong { font-family: var(--serif); font-weight: 600; font-size: clamp(1.02rem, 1.8vw, 1.25rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.map-title .nuqta-rang { width: 12px; height: 12px; border-radius: 50%; background: var(--c, var(--terra)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c, var(--terra)) 20%, transparent); flex: none; }
-.qatlam { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--qum); border: 1px solid var(--chiziq); }
-.qatlam button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 7px 12px; border-radius: 999px; font-weight: 800; font-size: .8rem; color: var(--matn); cursor: pointer; }
-.qatlam button[aria-pressed="true"] { background: var(--siyoh); color: #fff; }
-.map-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 410px; }
-.map-wrap { position: relative; min-height: 0; }
-#map { position: absolute; inset: 0; background: #d9d2c3; }
-.xarita-xato { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--matn); font-weight: 700; z-index: 500; }
-.embed-qopqoq { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 800; padding: 8px 14px; border-radius: 999px; background: rgba(42, 33, 27, .78); color: #fff; font-size: .8rem; font-weight: 700; pointer-events: none; }
-
-.panel { overflow: auto; background: var(--oq); border-left: 1px solid var(--chiziq); padding: 22px 22px 28px; overscroll-behavior: contain; }
-.panel-bosh { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 18px; }
-.panel-belgi { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); flex: none; }
-.panel-belgi .ikon { width: 22px; height: 22px; }
-.panel-ustki { font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--terra); }
-.panel h2 { margin: 3px 0 4px; font-family: var(--serif); font-weight: 600; font-size: 1.35rem; line-height: 1.2; }
-.panel-bosh p { margin: 0; color: var(--matn); font-size: .88rem; }
-.panel h3 { margin: 24px 0 10px; font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--matn); }
-.maslahat-satr { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 6px; padding: 10px 12px; border-radius: 12px; background: var(--qum); font-size: .84rem; color: var(--matn); line-height: 1.45; }
-.maslahat-satr .ikon { margin-top: 2px; color: var(--amu); }
-
-.reja { list-style: none; margin: 0; padding: 0; }
-.reja li { position: relative; }
-.reja li + li::before { content: ''; position: absolute; left: 78px; top: -10px; height: 22px; border-left: 2px dashed var(--chiziq); }
-.qator { --c: var(--siyoh); display: grid; grid-template-columns: 62px 14px minmax(0, 1fr); gap: 10px; width: 100%; padding: 10px 10px 10px 0; border: 0; border-radius: 14px; background: none; text-align: left; color: inherit; transition: background .2s; }
-button.qator { cursor: pointer; }
-button.qator:hover, button.qator:focus-visible { background: var(--qum); }
-.qator-vaqt { font-weight: 800; font-size: .86rem; font-variant-numeric: tabular-nums; line-height: 1.3; padding-left: 10px; }
-.qator-vaqt small { display: block; color: var(--matn); font-weight: 700; font-size: .76rem; }
-.qator-nuqta { width: 14px; height: 14px; margin-top: 3px; border-radius: 50%; background: var(--oq); border: 3px solid var(--c); }
-.qator--joy .qator-nuqta { background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
-.qator-nom { font-weight: 800; font-size: .95rem; line-height: 1.3; }
-.qator-raqam { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: var(--c); color: #fff; font-size: .7rem; vertical-align: 2px; }
-.qator-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 5px; color: var(--matn); font-size: .8rem; font-weight: 600; }
-.qator-meta span { display: inline-flex; align-items: center; gap: 5px; }
-.qator-meta .ikon { color: var(--c); }
-
-.jami { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.jami div { padding: 12px 14px; border-radius: 14px; background: var(--qum); }
-.jami small { display: block; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--matn); }
-.jami strong { font-size: 1.05rem; }
-.royxat { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
-.royxat li { display: flex; gap: 9px; align-items: flex-start; font-size: .88rem; line-height: 1.45; }
-.royxat .ikon { margin-top: 3px; color: var(--c, var(--amu)); }
-.royxat--odob .ikon { color: var(--terra); }
-.izoh { margin: 18px 0 0; font-size: .78rem; color: var(--matn); line-height: 1.5; }
-.panel-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 16px; border-radius: 16px; background: linear-gradient(135deg, var(--amu-d), var(--amu)); color: #fff; }
-.panel-cta small { display: block; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
-.panel-cta strong { font-size: 1.05rem; }
-.cta-tugmalar { display: flex; flex-wrap: wrap; gap: 8px; }
-.tugma { display: inline-flex; align-items: center; gap: 7px; padding: 10px 15px; border-radius: 999px; font-weight: 800; font-size: .85rem; text-decoration: none; background: #fff; color: var(--amu-d); }
-.tugma--shaffof { background: rgba(255, 255, 255, .14); color: #fff; border: 1px solid rgba(255, 255, 255, .35); }
-
-/* Xaritadagi belgilar */
-.pin-wrap { background: none; border: 0; }
-.pin { position: relative; width: var(--s); height: var(--s); transition: transform .25s cubic-bezier(.2, .7, .2, 1); }
-.pin:hover { transform: scale(1.1); }
-.pin-foto { position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--c); border: 3px solid #fff; box-shadow: 0 0 0 3px var(--c), 0 8px 18px rgba(0, 0, 0, .35); }
-.pin-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.pin-nom { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 5px 10px; border-radius: 999px; background: #fff; color: var(--siyoh);
-  font: 800 12px/1.1 var(--sans); box-shadow: 0 3px 10px rgba(0, 0, 0, .25); border-bottom: 3px solid var(--c); pointer-events: none; }
-.pin-raqam { position: absolute; top: -5px; right: -5px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--siyoh); color: #fff; font: 800 11px/1 var(--sans); border: 2px solid #fff; z-index: 1; }
-.pin--xira { opacity: .62; filter: saturate(.55); }
-.pin--xira .pin-foto { border-width: 2px; box-shadow: 0 0 0 2px var(--c), 0 3px 8px rgba(0, 0, 0, .3); }
-.pin--xira .pin-nom { font-size: 10.5px; padding: 3px 7px; top: calc(100% + 5px); border-bottom-width: 2px; }
-.pin--faol .pin-foto { border-width: 4px; box-shadow: 0 0 0 4px var(--c), 0 14px 28px rgba(0, 0, 0, .45); }
-.pin--faol .pin-nom { font-size: 13.5px; padding: 7px 13px; top: calc(100% + 11px); }
-.pin--faol::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--c); animation: puls 1.8s ease-out infinite; }
-@keyframes puls { from { transform: scale(1); opacity: .85; } to { transform: scale(1.75); opacity: 0; } }
-.pin-start { width: 100%; height: 100%; border-radius: 12px; display: grid; place-items: center; background: var(--siyoh); color: #fff; border: 3px solid #fff; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
-.pin-start .ikon { width: 55%; height: 55%; }
-.pin--start .pin-nom { border-bottom-color: var(--siyoh); }
-.yol-chiziq { animation: oqim 1.4s linear infinite; }
-
-/* Ma’lumot kartochkasi (popup) */
-.joy-popup .leaflet-popup-content-wrapper { padding: 0; border-radius: 18px; overflow: hidden; box-shadow: 0 20px 50px -12px rgba(0, 0, 0, .45); }
-.joy-popup .leaflet-popup-content { margin: 0; width: 320px !important; max-width: calc(100vw - 48px); }
-.joy-popup .leaflet-popup-tip { box-shadow: none; }
-.joy-popup a.leaflet-popup-close-button { top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; background: rgba(20, 14, 10, .5); color: #fff; font: 700 20px/28px var(--sans); z-index: 3; }
-.joy-popup a.leaflet-popup-close-button:hover { background: rgba(20, 14, 10, .75); color: #fff; }
-.kj { --c: var(--terra); font-family: var(--sans); color: var(--siyoh); }
-.galereya { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--c); }
-.g-iz { display: flex; height: 100%; transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
-.g-iz img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; display: block; }
-.g-tugma { position: absolute; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(255, 255, 255, .88); color: var(--siyoh); cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); z-index: 2; }
-.g-tugma:hover { background: #fff; }
-.g-oldingi { left: 8px; } .g-keyingi { right: 8px; }
-.g-nuqtalar { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; z-index: 2; }
-.g-nuqtalar button { width: 8px; height: 8px; padding: 0; border-radius: 999px; border: 0; background: rgba(255, 255, 255, .6); cursor: pointer; transition: width .25s, background .25s; }
-.g-nuqtalar button[aria-current="true"] { width: 20px; background: #fff; }
-.kj-body { padding: 14px 16px 16px; max-height: min(46vh, 340px); overflow: auto; }
-.kj-teglar { display: flex; flex-wrap: wrap; gap: 6px; }
-.kj-teg { padding: 4px 9px; border-radius: 999px; font-size: .72rem; font-weight: 800; background: color-mix(in srgb, var(--c) 13%, transparent); color: var(--c); }
-.kj h3 { margin: 8px 0 6px; font-family: var(--serif); font-weight: 600; font-size: 1.15rem; line-height: 1.25; }
-.kj-tarix { margin: 0; font-size: .84rem; line-height: 1.55; color: var(--matn); }
-.kj-info { display: grid; gap: 7px; margin: 12px 0 0; }
-.kj-info div { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; font-size: .8rem; }
-.kj-info .ikon { margin-top: 2px; color: var(--c); }
-.kj-info p { margin: 0; }
-.kj-info b { display: block; font-weight: 800; }
-.kj-info span { color: var(--matn); }
-.kj-fakt { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--qum); font-size: .8rem; line-height: 1.5; color: var(--matn); }
-.kj-fakt b { display: flex; align-items: center; gap: 6px; color: var(--terra); margin-bottom: 3px; }
-
-.leaflet-container { font-family: var(--sans); }
-.leaflet-control-attribution { font-size: 10px; }
-
-@media (max-width: 899px) {
-  body.is-map { height: auto; display: block; overflow: visible; }
-  body.is-map main { display: block; }
-  .map-body { display: block; }
-  .map-wrap { height: 58vh; height: 58svh; min-height: 330px; }
-  .panel { border-left: 0; border-top: 1px solid var(--chiziq); overflow: visible; padding: 20px 16px 36px; }
-  .map-title { order: 3; flex-basis: 100%; }
-  .qatlam { margin-left: auto; }
-}
-@media (max-width: 899px) {
-  .joy-popup .galereya { aspect-ratio: 2 / 1; }
-  .kj-body { max-height: min(28vh, 230px); }
-}
-@media (max-width: 420px) {
-  .qatlam button span { display: none; }
-  .qatlam button { padding: 7px 10px; }
-  .karta-body { padding: 16px; }
-}
-body.is-embed .topbar { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="#" data-yol="bosh">
-    <span class="brand-belgi"><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></span>
-    <span data-matn="brand"></span>
-  </a>
-  <div class="til" role="group" aria-label="Til / Language">
-    <button type="button" data-til="uz">UZ</button>
-    <button type="button" data-til="en">EN</button>
-  </div>
+<div id="map" aria-label="Jonli 3D xarita"></div>
+
+<div class="yuklanish" id="yuklanish"><div><i></i><span id="yuklanishMatn">Yer sharidan Termizga uchib bormoqdamiz…</span></div></div>
+
+<header class="hud shisha">
+  <span class="jonli"><i></i><span id="jonliMatn">JONLI</span></span>
+  <div><h1 id="sarlavha"></h1><p id="izoh"></p></div>
 </header>
 
-<main>
-  <section class="view view-home" id="boshView">
-    <div class="hero">
-      <span class="hero-ustki"><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 1 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg> Termiz · Surxondaryo</span>
-      <h1 data-matn="sarlavha"></h1>
-      <p data-matn="shior"></p>
-      <ul class="statlar" id="statlar"></ul>
-    </div>
-    <div class="kartalar" id="kartalar"></div>
-  </section>
+<div class="asboblar shisha" role="toolbar">
+  <span class="til" id="til"><button type="button" data-til="0">UZ</button><button type="button" data-til="1">EN</button></span>
+  <button type="button" id="b3d" aria-pressed="true"></button>
+  <button type="button" id="bAylan" aria-pressed="false"></button>
+  <button type="button" id="bBulut" aria-pressed="true"></button>
+  <button type="button" id="bYozuv" aria-pressed="false"></button>
+  <button type="button" id="bEkran"></button>
+</div>
 
-  <section class="view view-map" id="xaritaView" hidden>
-    <div class="map-toolbar">
-      <a class="btn-orqaga" href="#" data-yol="bosh"><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg><span data-matn="orqaga"></span></a>
-      <div class="map-title" id="mapTitle"><span class="nuqta-rang"></span><strong></strong></div>
-      <div class="qatlam" role="group">
-        <button type="button" data-qatlam="xarita" aria-pressed="true"><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/></svg><span data-matn="qatlamXarita"></span></button>
-        <button type="button" data-qatlam="sputnik" aria-pressed="false"><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-matn="qatlamSputnik"></span></button>
-      </div>
-    </div>
-    <div class="map-body">
-      <div class="map-wrap"><div id="map" aria-label="Xarita"></div></div>
-      <aside class="panel" id="panel" aria-live="polite"></aside>
-    </div>
-  </section>
-</main>
+<aside class="karta shisha" id="karta" hidden aria-live="polite"></aside>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<div class="havolalar">
+  <a class="shisha bron" id="hBron" target="_top"></a>
+  <button type="button" class="shisha" id="hManba"></button>
+</div>
+
+<nav class="pastki shisha" aria-label="Sayohat bekatlari">
+  <button type="button" class="boshlash chaqir" id="boshlash"></button>
+  <ol class="toxtashlar" id="toxtashlar"></ol>
+</nav>
+
+<dialog id="manbalar"><h2></h2><ul></ul><button type="button"></button></dialog>
+<div class="xato" id="xato" hidden><div><strong></strong><span></span><a></a></div></div>
+
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
 <script>
-/* =====================================================================
-   2. DASTUR — odatda bu qismni o‘zgartirish shart emas.
-   ===================================================================== */
 (() => {
   'use strict';
 
-  const params = new URLSearchParams(location.search);
-  const embed = params.has('embed');
-  const hoverBor = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const kamHarakat = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const joyById = Object.fromEntries(YONALISHLAR.map((j) => [j.id, j]));
-
-  let til = (() => {
-    const p = params.get('lang');
-    if (p) return p === 'uz' ? 'uz' : 'en';
-    try { const s = localStorage.getItem('termiz-til'); if (s === 'uz' || s === 'en') return s; } catch { /* yo‘q */ }
-    return 'uz';
-  })();
-
-  const t = (k) => MATN[til]?.[k] ?? MATN.uz[k] ?? k;
-  const L10 = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? (v[til] ?? v.uz ?? '') : (v ?? ''));
+  /* ---------- Yordamchilar ---------- */
+  const qs = new URLSearchParams(location.search);
+  const embed = qs.has('embed');
+  let lang = ['en', 'de', 'ru'].includes(qs.get('lang')) ? 1 : 0;
+  const t = (uz, en) => (lang ? en : uz);
+  // Matnlar { uz, en } yoki [uz, en] ko‘rinishida bo‘lishi mumkin.
+  const v = (x) => {
+    if (Array.isArray(x)) return x[lang] || x[0];
+    if (x && typeof x === 'object') return (lang ? x.en : x.uz) || x.uz || '';
+    return x ?? '';
+  };
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-  /* ---------- Ikonlar ---------- */
-  const IKON = {
-    soat: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    mashina: '<path d="M5 17h14M6 17v2M18 17v2M4 13l2-5.5A2 2 0 0 1 7.9 6h8.2a2 2 0 0 1 1.9 1.5L20 13v4H4z"/><circle cx="8" cy="13.5" r="1"/><circle cx="16" cy="13.5" r="1"/>',
-    joy: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 1 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
-    chipta: '<path d="M4 8a2 2 0 0 0 0 4v4h16v-4a2 2 0 0 1 0-4V4H4z" transform="translate(0 2)"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
-    quyosh: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-    yulduz: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
-    belgi: '<path d="m5 12 4.5 4.5L19 7"/>',
-    strelka: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-    kalendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
-    mehmonxona: '<path d="M3 20V8l9-5 9 5v12"/><path d="M9 20v-6h6v6"/>',
-    taom: '<path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M17 3c-2 2-2 6 0 8v10"/>',
-    xarita: '<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
-    tel: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
-    chap: '<path d="m15 18-6-6 6-6"/>',
-    ong: '<path d="m9 18 6-6-6-6"/>',
-    xalta: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
-    odob: '<path d="M12 3a4 4 0 0 1 4 4c0 3-4 5-4 5s-4-2-4-5a4 4 0 0 1 4-4zM5 21c1-4 4-6 7-6s6 2 7 6"/>',
+  const $ = (s) => document.querySelector(s);
+  const kamHarakat = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const LL = (g) => [g[1], g[0]];
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const pad = (n) => String(n).padStart(2, '0');
+  const soat = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(Math.round(m) % 60)}`;
+  const kut = (ms) => new Promise((r) => setTimeout(r, ms));
+  function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+  const tasodif = rng(20261212);
+  const ikon = (d) => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const I = {
+    play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/>',
+    pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
+    cube: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
+    orbit: '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>',
+    bulut: '<path d="M7 18h10a4 4 0 0 0 .6-8 6 6 0 0 0-11.4 1.5A3.3 3.3 0 0 0 7 18z"/>',
+    yozuv: '<path d="M4 20 9.5 5h1L16 20M6.5 14h7M17 20v-6a2 2 0 0 1 4 0v6"/>',
+    ekran: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    keyingi: '<path d="m9 6 6 6-6 6"/>',
+    oldingi: '<path d="m15 6-6 6 6 6"/>',
+    rasm: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/>',
+    bron: '<path d="M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6Z"/>',
+    bino: '<path d="M4 21V5l8-3v19M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M2 21h20"/>',
   };
-  const ikon = (nom, cls = '') => `<svg class="ikon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[nom]}</svg>`;
 
-  /* ---------- Zaxira rasm (rasm topilmasa) ---------- */
-  function zaxiraRasm(nom, rang, tur) {
-    const kichik = tur === 'thumb';
-    const w = kichik ? 200 : 800; const h = kichik ? 200 : 500;
-    const harflar = String(nom).split(/[\s—-]+/).filter(Boolean).slice(0, 2).map((s) => s[0]).join('').toUpperCase();
-    const matn = kichik
-      ? `<text x="50%" y="53%" text-anchor="middle" dominant-baseline="middle" font-family="Georgia,serif" font-size="76" fill="#fff">${esc(harflar)}</text>`
-      : `<text x="50%" y="47%" text-anchor="middle" font-family="Georgia,serif" font-size="46" fill="#fff">${esc(nom)}</text><text x="50%" y="58%" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" letter-spacing="3" fill="#fff" fill-opacity=".72">${esc(t('rasmTezOrada').toUpperCase())}</text>`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${rang}"/><stop offset="1" stop-color="#2a211b"/></linearGradient><pattern id="p" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M24 4 44 24 24 44 4 24z" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="#fff" fill-opacity=".12"/></pattern></defs><rect width="100%" height="100%" fill="url(#g)"/><rect width="100%" height="100%" fill="url(#p)"/>${matn}</svg>`;
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  }
-  document.addEventListener('error', (e) => {
-    const img = e.target;
-    if (!(img instanceof HTMLImageElement) || !img.dataset.ph || img.dataset.phTayyor) return;
-    img.dataset.phTayyor = '1';
-    img.src = zaxiraRasm(img.dataset.ph, img.dataset.phRang || '#b8532f', img.dataset.phTur || 'cover');
-  }, true);
-  const rasm = (src, joy, tur = 'cover', alt = '') =>
-    `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async" data-ph="${esc(L10(joy.qisqaNom))}" data-ph-rang="${esc(joy.rang)}" data-ph-tur="${tur}">`;
-
-  /* ---------- Vaqt, masofa va yo‘l ---------- */
-  const daqiqaga = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + (m || 0); };
-  const soatMatn = (d) => `${String(Math.floor(d / 60) % 24).padStart(2, '0')}:${String(d % 60).padStart(2, '0')}`;
-  const davomMatn = (d) => {
-    const h = Math.floor(d / 60); const m = d % 60;
-    return [h ? `${h} ${t('soat')}` : '', m ? `${m} ${t('daq')}` : ''].filter(Boolean).join(' ') || `0 ${t('daq')}`;
-  };
-  const kmMatn = (km) => `${km < 10 ? km.toFixed(1).replace('.', til === 'uz' ? ',' : '.') : Math.round(km)} ${t('km')}`;
+  /* ---------- Sayohat ma’lumotlari ---------- */
+  const joyById = Object.fromEntries(JOYLAR.map((j) => [j.id, j]));
+  const tartib = KUNLIK_REJA.tartib.filter((q) => q !== 'tushlik' && joyById[q]);
+  const tushlikdanOldin = KUNLIK_REJA.tartib[KUNLIK_REJA.tartib.indexOf('tushlik') - 1];
+  const bekatlar = [
+    { id: 'start', name: BOSHLANISH.nom, title: BOSHLANISH.nom, era: BOSHLANISH.izoh, intro: BOSHLANISH.tavsif, gps: BOSHLANISH.koordinata, color: '#2a211b', stay: 0, images: [] },
+    ...tartib.map((id) => {
+      const j = joyById[id];
+      return { id, name: j.qisqaNom, title: j.nom, era: j.davr, intro: j.tavsif, history: j.tarix, fact: j.fakt, hours: j.ishVaqti, gps: j.koordinata, color: j.rang, stay: j.tashrifDaqiqa, images: j.rasmlar || [], tanaffus: id === tushlikdanOldin ? KUNLIK_REJA.tushlikDaqiqa : 0 };
+    }),
+  ];
+  // To‘g‘ri masofa × koeffitsiyent, 5 daqiqaga yaxlitlanadi (turpaket dasturidagi vaqtlar shu hisobdan).
   function togriMasofa(a, b) {
     const r = (x) => (x * Math.PI) / 180;
     const h = Math.sin(r(b[0] - a[0]) / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(r(b[1] - a[1]) / 2) ** 2;
     return 2 * 6371 * Math.asin(Math.sqrt(h));
   }
-  const yuvarla5 = (d) => Math.max(5, Math.ceil(d / 5) * 5);
-  const yolKalit = (a, b) => `${a[0]},${a[1]}>${b[0]},${b[1]}`;
-  const yolKesh = new Map(); // aniq yo‘llar (yo‘l xizmatidan)
-  function yol(a, b) {
-    const aniq = yolKesh.get(yolKalit(a, b));
-    if (aniq) return aniq;
+  function oyoq(a, b) {
     const km = togriMasofa(a, b) * SOZLAMALAR.yolKoeffitsiyenti;
-    return { km, min: yuvarla5((km / SOZLAMALAR.ortachaTezlik) * 60 + SOZLAMALAR.toxtashDaqiqa), nuqtalar: null };
+    return { km, min: Math.max(5, Math.ceil(((km / SOZLAMALAR.ortachaTezlik) * 60 + SOZLAMALAR.toxtashDaqiqa) / 5) * 5) };
   }
-
-  /* ---------- Rejalar ---------- */
-  function yakkaReja(joy) {
-    const s = BOSHLANISH.koordinata;
-    const borish = yol(s, joy.koordinata); const qaytish = yol(joy.koordinata, s);
-    const bosh = daqiqaga(SOZLAMALAR.yakkaBoshlanish);
-    let v = bosh; const qatorlar = [];
-    qatorlar.push({ tur: 'jonash', vaqt: v, nom: t('jonash'), joyId: 'start', yol: borish });
-    v += borish.min;
-    qatorlar.push({ tur: 'yetib', vaqt: v, nom: `${t('yetibKelish')}: ${L10(joy.qisqaNom)}`, joyId: joy.id });
-    qatorlar.push({ tur: 'joy', vaqt: v, oxiri: v + joy.tashrifDaqiqa, nom: joy.ziyoratgoh ? t('ziyorat') : t('ekskursiya'), joyId: joy.id, davom: joy.tashrifDaqiqa });
-    v += joy.tashrifDaqiqa;
-    qatorlar.push({ tur: 'qaytish', vaqt: v, nom: t('qaytish'), joyId: joy.id, yol: qaytish });
-    v += qaytish.min;
-    qatorlar.push({ tur: 'qaytdi', vaqt: v, nom: t('qaytibKelish'), joyId: 'start' });
-    // ikkinchi oyoq (qaytish) chizilmaydi, lekin yo‘l xizmatidan masofasi olinadi
-    return { qatorlar, jamiDaq: v - bosh, jamiKm: borish.km + qaytish.km, joylar: [joy], oyoqlar: [[s, joy.koordinata, joy.rang], [joy.koordinata, s, null]] };
-  }
-
-  function kunlikReja() {
-    const s = BOSHLANISH.koordinata;
-    const bosh = daqiqaga(KUNLIK_REJA.boshlanish);
-    let v = bosh; let km = 0; let oldingi = s; let raqam = 0;
-    const qatorlar = [{ tur: 'jonash', vaqt: v, nom: t('jonash'), joyId: 'start' }];
-    const joylar = []; const oyoqlar = [];
-    for (const qadam of KUNLIK_REJA.tartib) {
-      if (qadam === 'tushlik') {
-        qatorlar.push({ tur: 'tushlik', vaqt: v, oxiri: v + KUNLIK_REJA.tushlikDaqiqa, nom: L10(KUNLIK_REJA.tushlikNomi), davom: KUNLIK_REJA.tushlikDaqiqa });
-        v += KUNLIK_REJA.tushlikDaqiqa;
-        continue;
-      }
-      const joy = joyById[qadam];
-      if (!joy) continue;
-      const y = yol(oldingi, joy.koordinata);
-      oyoqlar.push([oldingi, joy.koordinata, joy.rang]);
-      v += y.min; km += y.km; raqam += 1;
-      qatorlar.push({ tur: 'joy', vaqt: v, oxiri: v + joy.tashrifDaqiqa, nom: L10(joy.nom), joyId: joy.id, davom: joy.tashrifDaqiqa, yol: y, raqam });
-      joylar.push(joy);
-      v += joy.tashrifDaqiqa; oldingi = joy.koordinata;
-    }
-    const y = yol(oldingi, s);
-    oyoqlar.push([oldingi, s, '#2a211b']);
-    qatorlar.push({ tur: 'qaytish', vaqt: v, nom: t('qaytish'), joyId: joylar.at(-1)?.id, yol: y });
-    v += y.min; km += y.km;
-    qatorlar.push({ tur: 'qaytdi', vaqt: v, nom: t('qaytibKelish'), joyId: 'start' });
-    return { qatorlar, jamiDaq: v - bosh, jamiKm: km, joylar, oyoqlar };
-  }
-  const tartibRaqami = (id) => KUNLIK_REJA.tartib.filter((q) => q !== 'tushlik').indexOf(id) + 1;
-
-  /* ---------- Narx va havolalar ---------- */
-  function narxMatn(narx) {
-    if (narx == null || narx === '') return t('narxSorov');
-    if (typeof narx === 'number') return `${narx.toLocaleString('ru-RU').replace(/\s/g, ' ')} ${L10(SOZLAMALAR.valyuta)}`;
-    return L10(narx);
-  }
-  function saytHavolasi(yolHref) {
-    if (!yolHref) return '';
-    if (yolHref.startsWith('/') && location.protocol === 'file:') return ''; // kompyuterda ochilganda sayt havolasi ishlamaydi
-    if (til !== 'uz' && yolHref.startsWith('/')) return `${yolHref}${yolHref.includes('?') ? '&' : '?'}lang=${til}`;
-    return yolHref;
-  }
-  const tashqiTarget = embed ? ' target="_top"' : '';
-
-  /* ---------- Bosh sahifa ---------- */
-  function boshSahifa() {
-    document.getElementById('statlar').innerHTML = [
-      ['xarita', t('statYonalish')], ['kalendar', t('statTarix')], ['mashina', t('statKun')],
-    ].map(([i, m]) => `<li>${ikon(i)}${esc(m)}</li>`).join('');
-
-    const kartalar = YONALISHLAR.map((joy, i) => {
-      const reja = yakkaReja(joy);
-      return `<a class="karta" href="#yonalish/${esc(joy.id)}" style="--c:${esc(joy.rang)};animation-delay:${i * 60}ms">
-        <div class="karta-rasm">${rasm(joy.rasmlar[0], joy, 'cover', L10(joy.nom))}
-          <span class="karta-raqam">${i + 1}</span>
-          <span class="karta-tur">${esc(L10(joy.turi))}</span>
-          <span class="karta-davr">${esc(L10(joy.davr))}</span>
-        </div>
-        <div class="karta-body">
-          <h2>${esc(L10(joy.nom))}</h2>
-          <div class="chiplar"><span class="chip">${ikon('kalendar')}${esc(L10(joy.davr))}</span><span class="chip">${ikon('soat')}≈ ${esc(davomMatn(reja.jamiDaq))}</span></div>
-          <p>${esc(L10(joy.tavsif))}</p>
-          <div class="karta-pastki">
-            <div class="narx"><small>${esc(t('narx'))}</small><strong>${esc(narxMatn(joy.narx))}</strong></div>
-            <span class="korish">${esc(t('xaritadaKorish'))} ${ikon('strelka')}</span>
-          </div>
-        </div>
-      </a>`;
+  const oyoqlar = bekatlar.slice(1).map((b, j) => oyoq(bekatlar[j].gps, b.gps));
+  const qaytish = oyoq(bekatlar.at(-1).gps, bekatlar[0].gps);
+  const vaqtlar = (() => {
+    const [h, m] = KUNLIK_REJA.boshlanish.split(':').map(Number);
+    let d = h * 60 + m; const out = [{ dan: d, gacha: d }];
+    bekatlar.slice(1).forEach((b, j) => {
+      d += oyoqlar[j].min; out.push({ dan: d, gacha: d + b.stay, tanaffus: b.tanaffus }); d += b.stay + (b.tanaffus || 0);
     });
+    return out;
+  })();
+  const kunOxiri = vaqtlar.at(-1).gacha + qaytish.min;
+  const jamiKm = oyoqlar.reduce((s, o) => s + o.km, qaytish.km);
 
-    const kun = kunlikReja();
-    kartalar.push(`<a class="karta karta--barchasi" href="#barchasi" style="animation-delay:${YONALISHLAR.length * 60}ms">
-      <div class="karta-rasm">${miniXarita()}</div>
-      <div class="karta-body">
-        <h2>${esc(t('barchasiNom'))}</h2>
-        <div class="chiplar"><span class="chip">${ikon('kalendar')}1 ${esc(t('kun'))}</span><span class="chip">${ikon('joy')}${esc(t('joylar6'))}</span><span class="chip">${ikon('soat')}≈ ${esc(davomMatn(kun.jamiDaq))}</span></div>
-        <p>${esc(t('barchasiTavsif'))}</p>
-        <div class="karta-pastki">
-          <div class="narx"><small>${esc(t('narx'))}</small><strong>${esc(narxMatn(KUNLIK_REJA.narx))}</strong></div>
-          <span class="korish">${esc(t('xaritadaKorish'))} ${ikon('strelka')}</span>
-        </div>
-      </div>
-    </a>`);
-    document.getElementById('kartalar').innerHTML = kartalar.join('');
+  /* ---------- Yo‘l geometriyasi ---------- */
+  const R = 6371008.8;
+  const rad = (x) => (x * Math.PI) / 180;
+  function metr(a, b) { // a, b — [lng, lat]
+    const dLat = rad(b[1] - a[1]); const dLng = rad(b[0] - a[0]);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
   }
+  function yonalish(a, b) {
+    const y = Math.sin(rad(b[0] - a[0])) * Math.cos(rad(b[1]));
+    const x = Math.cos(rad(a[1])) * Math.sin(rad(b[1])) - Math.sin(rad(a[1])) * Math.cos(rad(b[1])) * Math.cos(rad(b[0] - a[0]));
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+  function yolTayyorla(nuqtalar) {
+    const kum = [0];
+    for (let i = 1; i < nuqtalar.length; i += 1) kum.push(kum[i - 1] + metr(nuqtalar[i - 1], nuqtalar[i]));
+    return { nuqtalar, kum, uzunlik: kum.at(-1) || 1 };
+  }
+  function yolNuqtasi(yol, d) {
+    d = clamp(d, 0, yol.uzunlik);
+    let lo = 0; let hi = yol.kum.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (yol.kum[mid] <= d) lo = mid; else hi = mid; }
+    const a = yol.nuqtalar[lo]; const b = yol.nuqtalar[hi] || a;
+    const k = (d - yol.kum[lo]) / ((yol.kum[hi] - yol.kum[lo]) || 1);
+    return { p: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], b: yonalish(a, b) };
+  }
+  function siljit(p, burchak, m) { // nuqtani berilgan yo‘nalishda m metrga surish
+    const dx = Math.sin(rad(burchak)) * m; const dy = Math.cos(rad(burchak)) * m;
+    return [p[0] + dx / (111320 * Math.cos(rad(p[1]))), p[1] + dy / 110540];
+  }
+  // Har bir oyoq avval to‘g‘ri chiziq; yo‘l xizmati javob bersa, haqiqiy yo‘l shakli bilan almashtiriladi.
+  const tolalar = bekatlar.slice(1).map((b, j) => yolTayyorla([LL(bekatlar[j].gps), LL(b.gps)]));
+  let qaytishYoli = yolTayyorla([LL(bekatlar.at(-1).gps), LL(bekatlar[0].gps)]);
 
-  // 7-kartochka uchun kichik sxematik xarita: joylar haqiqiy koordinatalar bo‘yicha joylashadi
-  function miniXarita() {
-    const nuqtalar = [BOSHLANISH.koordinata, ...YONALISHLAR.map((j) => j.koordinata)];
-    const lat = nuqtalar.map((p) => p[0]); const lng = nuqtalar.map((p) => p[1]);
-    const [minLa, maxLa, minLo, maxLo] = [Math.min(...lat), Math.max(...lat), Math.min(...lng), Math.max(...lng)];
-    const W = 400; const H = 250; const pad = 42;
-    const xy = (p) => [pad + ((p[1] - minLo) / (maxLo - minLo || 1)) * (W - pad * 2), pad + ((maxLa - p[0]) / (maxLa - minLa || 1)) * (H - pad * 2)];
-    const tartib = KUNLIK_REJA.tartib.filter((q) => joyById[q]).map((q) => joyById[q]);
-    const yo = [BOSHLANISH.koordinata, ...tartib.map((j) => j.koordinata), BOSHLANISH.koordinata].map(xy);
-    const d = yo.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
-    const s = xy(BOSHLANISH.koordinata);
-    return `<svg class="mini-xarita" viewBox="0 0 ${W} ${H}" aria-hidden="true">
-      <path d="M-10 ${H * 0.86} C ${W * 0.25} ${H * 0.7}, ${W * 0.55} ${H * 1.02}, ${W + 10} ${H * 0.8}" stroke="rgba(255,255,255,.22)" stroke-width="18" fill="none" stroke-linecap="round"/>
-      <path class="yol" d="${d}" stroke="rgba(255,255,255,.85)" stroke-width="3" fill="none"/>
-      <rect x="${s[0] - 8}" y="${s[1] - 8}" width="16" height="16" rx="4" fill="#2a211b" stroke="#fff" stroke-width="2.5"/>
-      ${tartib.map((j, i) => { const p = xy(j.koordinata); return `<g><circle cx="${p[0]}" cy="${p[1]}" r="13" fill="${j.rang}" stroke="#fff" stroke-width="3"/><text x="${p[0]}" y="${p[1] + 4.5}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="12" fill="#fff">${i + 1}</text></g>`; }).join('')}
-    </svg>`;
+  /* ---------- Matnlar ---------- */
+  function matnlar() {
+    document.documentElement.lang = lang ? 'en' : 'uz';
+    document.title = `${t('Jonli xarita', 'Live map')} — ${v(JONLI.sarlavha)}`;
+    $('#sarlavha').textContent = v(JONLI.sarlavha);
+    $('#jonliMatn').textContent = t('JONLI', 'LIVE');
+    $('#izoh').innerHTML = `${t(`${bekatlar.length - 1} obida · 1 kun`, `${bekatlar.length - 1} sites · 1 day`)} · ${soat(vaqtlar[0].dan)}–${soat(kunOxiri)} · ≈${Math.round(jamiKm)} km<span class="soat" id="sayohatSoati"></span>`;
+    $('#yuklanishMatn').textContent = t('Yer sharidan Termizga uchib bormoqdamiz…', 'Flying from the globe down to Termez…');
+    $('#b3d').innerHTML = `${ikon(I.cube)}<span class="matn">3D</span>`;
+    $('#bAylan').innerHTML = `${ikon(I.orbit)}<span class="matn">${t('Aylanish', 'Orbit')}</span>`;
+    $('#bBulut').innerHTML = `${ikon(I.bulut)}<span class="matn">${t('Bulutlar', 'Clouds')}</span>`;
+    $('#bYozuv').innerHTML = `${ikon(I.yozuv)}<span class="matn">${t('Yozuvlar', 'Labels')}</span>`;
+    $('#bEkran').innerHTML = `${ikon(I.ekran)}<span class="matn">${t('To‘liq ekran', 'Full screen')}</span>`;
+    $('#bEkran').setAttribute('aria-label', t('To‘liq ekran', 'Full screen'));
+    const bron = saytHavolasi(JONLI.bron);
+    $('#hBron').hidden = !bron;
+    if (bron) { $('#hBron').href = bron; $('#hBron').innerHTML = `${ikon(I.bron)}${t('Bron qilish', 'Book this tour')}`; }
+    $('#hManba').innerHTML = `${ikon(I.rasm)}${t('Suratlar va xarita manbalari', 'Photo and map credits')}`;
+    document.querySelectorAll('[data-til]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.til) === lang)));
+    boshlashTugmasi(); bekatlarRoyxati();
+    if (joriy >= 0 && !$('#karta').hidden) kartaniKorsat(joriy, false);
+    markerlar.forEach((m, i) => { m.getElement().querySelector('span').textContent = v(bekatlar[i].name); });
+  }
+  function saytHavolasi(href) {
+    if (!href) return '';
+    if (href.startsWith('/') && location.protocol === 'file:') return '';
+    if (lang && (href.startsWith('/') || href.startsWith('./'))) {
+      const [yol, hash] = href.split('#');
+      const lan = qs.get('lang') || 'en';
+      return `${yol}${yol.includes('?') ? '&' : '?'}lang=${lan}${hash ? `#${hash}` : ''}`;
+    }
+    return href;
+  }
+  if (embed) $('#til').hidden = true;
+
+  /* ---------- Bekatlar ro‘yxati (pastki panel) ---------- */
+  function bekatlarRoyxati() {
+    $('#toxtashlar').innerHTML = bekatlar.map((b, i) => `<li class="${i <= otganBekat ? 'otdi' : ''}"><button type="button" data-bekat="${i}" style="--c:${esc(b.color)}" aria-current="${i === joriy}">
+      <b>${i === 0 ? ikon(I.bino) : i}</b><span>${esc(v(b.name))}<small>${soat(vaqtlar[i].dan)}</small></span></button></li>`).join('');
+  }
+  function boshlashTugmasi() {
+    const b = $('#boshlash');
+    b.innerHTML = oynayapti ? `${ikon(I.pause)}<span class="matn">${t('To‘xtatish', 'Pause')}</span>` : `${ikon(I.play)}<span class="matn">${joriy > 0 ? t('Davom etish', 'Continue') : t('Sayohatni boshlash', 'Start the tour')}</span>`;
+    b.setAttribute('aria-label', oynayapti ? t('To‘xtatish', 'Pause') : t('Sayohatni boshlash', 'Start the tour'));
   }
 
   /* ---------- Xarita ---------- */
-  let map = null; let qatlamlar = null; let joriyQatlam = 'xarita';
-  const markerlar = {}; let startMarker = null; let chiziqlar = null;
-  let rejim = null; let parvoz = 0; let ochiqPopup = null; let qadalgan = false; let yopishTaymer = null;
+  let map; let markerlar = []; let avtobus = null; // sayohat paytida: { p: [uzunlik, kenglik], b: yo‘nalish }
+  let joriy = -1; let otganBekat = -1; let oynayapti = false; let sayohatId = 0; let aylanish = false; let foydalanuvchi = false;
+  let bulutlarYoq = JONLI.bulutlar && !kamHarakat;
+  let korinadi = true;
+  if ('IntersectionObserver' in window) new IntersectionObserver((y) => { korinadi = y.some((e) => e.isIntersecting); }).observe(document.body);
+
+  function webglBor() {
+    try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+  }
+  function xatoKorsat(sarlavha, matn) {
+    const x = $('#xato'); x.hidden = false;
+    x.querySelector('strong').textContent = sarlavha; x.querySelector('span').textContent = matn;
+    const a = x.querySelector('a'); const href = saytHavolasi(JONLI.turpaket);
+    a.hidden = !href; a.href = href; a.target = '_top'; a.textContent = t('Sayohat dasturini ko‘rish', 'View the itinerary');
+    $('#yuklanish').classList.add('tayyor');
+  }
+
+  const bosh = { center: [64, 33], zoom: 1.5, pitch: 0, bearing: 0 };
 
   function xaritaniYarat() {
-    if (map) return true;
-    if (typeof L === 'undefined') {
-      document.querySelector('.map-wrap').insertAdjacentHTML('beforeend', `<div class="xarita-xato">${esc(t('xaritaXato'))}</div>`);
-      return false;
-    }
-    map = L.map('map', { zoomControl: true, scrollWheelZoom: !embed, zoomSnap: 0.25, worldCopyJump: false });
-    map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-    const osmManzil = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-    const zaxiraManzil = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-    const osmAtr = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-    // Fayl kompyuterdan ochilganda OSM serveri plitkalarni bermasligi mumkin — shunda OSM asosidagi zaxira qatlam ishlatiladi
-    const zaxiradan = location.protocol === 'file:';
-    const oddiy = L.tileLayer(zaxiradan ? zaxiraManzil : osmManzil, {
-      maxZoom: 19, subdomains: 'abcd', attribution: zaxiradan ? `${osmAtr} &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>` : osmAtr,
+    map = new maplibregl.Map({
+      container: 'map',
+      style: {
+        version: 8,
+        projection: { type: 'globe' },
+        sources: {
+          sat: { type: 'raster', tiles: [JONLI.sunniyYoldosh], tileSize: 256, maxzoom: 18, attribution: 'Tasvir © Esri, Maxar, Earthstar Geographics' },
+          yozuv: { type: 'raster', tiles: [JONLI.yozuvlar], tileSize: 256, maxzoom: 18 },
+          dem: { type: 'raster-dem', tiles: [JONLI.relyef], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Relyef: Mapzen Terrain Tiles' },
+          yol: { type: 'geojson', data: yolChiziqlari() },
+        },
+        layers: [
+          // Surat hali yuklanmagan joylar osmon kabi ko‘rinmasin: yer rangidagi fon (yer shari ko‘rinishida yo‘q).
+          { id: 'fon', type: 'background', paint: { 'background-color': '#b5a47e', 'background-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0, 7, 1] } },
+          { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': 0.1, 'raster-contrast': 0.06, 'raster-fade-duration': 300 } },
+          { id: 'yozuv', type: 'raster', source: 'yozuv', layout: { visibility: 'none' } },
+          { id: 'yol-asos', type: 'line', source: 'yol', filter: ['!', ['has', 'qaytish']], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-opacity': 0.8, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2.5, 13, 5.5, 17, 13] } },
+          { id: 'yol', type: 'line', source: 'yol', filter: ['!', ['has', 'qaytish']], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'rang'], 'line-opacity': 0.92, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.4, 13, 3.2, 17, 8] } },
+          { id: 'qaytish', type: 'line', source: 'yol', filter: ['has', 'qaytish'], layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'rang'], 'line-opacity': 0.75, 'line-dasharray': [2, 2], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1, 13, 2.4, 17, 5] } },
+        ],
+        sky: { 'sky-color': '#4f8fd0', 'horizon-color': '#cfe4f3', 'fog-color': '#e6ecef', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.35, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 8, 0] },
+        terrain: { source: 'dem', exaggeration: JONLI.relyefKuchi },
+      },
+      ...bosh,
+      maxPitch: 78,
+      // 3 barobar zich ekranlarda (telefonlar) xarita 9 barobar ko‘p piksel chizmasin.
+      pixelRatio: Math.min(2, window.devicePixelRatio || 1),
+      attributionControl: { compact: true },
+      cooperativeGestures: embed,
+      locale: {
+        'CooperativeGesturesHandler.WindowsHelpText': t('Kattalashtirish uchun Ctrl tugmasini bosib, g‘ildirakni aylantiring', 'Use Ctrl + scroll to zoom the map'),
+        'CooperativeGesturesHandler.MacHelpText': t('Kattalashtirish uchun ⌘ tugmasini bosib, g‘ildirakni aylantiring', 'Use ⌘ + scroll to zoom the map'),
+        'CooperativeGesturesHandler.MobileHelpText': t('Xaritani surish uchun ikki barmoqdan foydalaning', 'Use two fingers to move the map'),
+      },
     });
-    let xatolar = 0; let yuklandi = 0;
-    oddiy.on('tileload', () => { yuklandi += 1; });
-    oddiy.on('tileerror', () => {
-      xatolar += 1;
-      if (!zaxiradan && !yuklandi && xatolar === 6) {
-        oddiy.options.attribution = `${osmAtr} &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>`;
-        map.attributionControl.removeAttribution(osmAtr).addAttribution(oddiy.options.attribution);
-        oddiy.setUrl(zaxiraManzil);
-      }
-    });
-    const sputnik = L.layerGroup([
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 19, maxNativeZoom: 18, attribution: 'Tiles &copy; Esri — Esri, Maxar, Earthstar Geographics, GIS User Community',
-      }),
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 }),
-    ]);
-    qatlamlar = { xarita: oddiy, sputnik };
-    oddiy.addTo(map);
-    chiziqlar = L.layerGroup().addTo(map);
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+    map.on('error', (e) => { if (e?.error?.message && !/tile|Failed to fetch|NetworkError|AJAXError/i.test(e.error.message)) console.warn('Xarita:', e.error.message); });
 
-    YONALISHLAR.forEach((joy) => {
-      const m = L.marker(joy.koordinata, { icon: belgiIkon(joy, 'oddiy'), keyboard: true, title: L10(joy.nom), riseOnHover: true }).addTo(map);
-      m.on('click', () => kartaniOch(joy.id, true));
-      if (hoverBor) {
-        m.on('mouseover', () => { if (!(qadalgan && ochiqPopup?.joyId === joy.id)) kartaniOch(joy.id, false); });
-        m.on('mouseout', yopishniRejala);
-      }
-      markerlar[joy.id] = m;
-    });
-    startMarker = L.marker(BOSHLANISH.koordinata, { icon: startIkon(), keyboard: false, zIndexOffset: -100 }).addTo(map);
-    startMarker.bindTooltip(() => esc(L10(BOSHLANISH.izoh)), { direction: 'top', offset: [0, -20] });
+    ['dragstart', 'wheel', 'touchstart', 'pitchstart', 'rotatestart'].forEach((ev) => map.on(ev, (e) => {
+      if (!e.originalEvent) return;
+      foydalanuvchi = true;
+      if (aylanish) aylanishniQoy(false);
+      if (oynayapti) toxtat();
+    }));
 
-    map.on('popupopen', (e) => {
-      const el = e.popup.getElement();
-      el.addEventListener('mouseenter', () => clearTimeout(yopishTaymer));
-      el.addEventListener('mouseleave', yopishniRejala);
-    });
-    map.on('popupclose', (e) => { if (e.popup === ochiqPopup) { ochiqPopup = null; qadalgan = false; } });
-
-    if (embed) {
-      const qopqoq = document.createElement('div');
-      qopqoq.className = 'embed-qopqoq'; qopqoq.dataset.matn = 'xaritaniFaollashtirish'; qopqoq.textContent = t('xaritaniFaollashtirish');
-      document.querySelector('.map-wrap').append(qopqoq);
-      map.once('click focus', () => { map.scrollWheelZoom.enable(); qopqoq.remove(); });
-    }
-    return true;
-  }
-
-  function belgiIkon(joy, holat, raqam) {
-    const o = holat === 'faol' ? 66 : holat === 'xira' ? 34 : 48;
-    const nom = L10(joy.qisqaNom);
-    return L.divIcon({
-      className: 'pin-wrap',
-      html: `<div class="pin pin--${holat}" style="--c:${esc(joy.rang)};--s:${o}px"><div class="pin-foto">${rasm(joy.rasmlar[0], joy, 'thumb')}</div>${raqam ? `<b class="pin-raqam">${raqam}</b>` : ''}<span class="pin-nom">${esc(nom)}</span></div>`,
-      iconSize: [o, o], iconAnchor: [o / 2, o / 2], popupAnchor: [0, -o / 2 - 4],
-    });
-  }
-  function startIkon() {
-    return L.divIcon({
-      className: 'pin-wrap',
-      html: `<div class="pin pin--start" style="--s:34px"><div class="pin-start">${ikon('mehmonxona')}</div><span class="pin-nom">${esc(L10(BOSHLANISH.nom))}</span></div>`,
-      iconSize: [34, 34], iconAnchor: [17, 17],
-    });
-  }
-
-  function belgilarniYangila() {
-    YONALISHLAR.forEach((joy) => {
-      const m = markerlar[joy.id];
-      const holat = rejim === 'barchasi' ? 'oddiy' : joy.id === rejim ? 'faol' : 'xira';
-      m.setIcon(belgiIkon(joy, holat, rejim === 'barchasi' ? tartibRaqami(joy.id) || null : null));
-      m.setZIndexOffset(holat === 'faol' ? 1000 : holat === 'xira' ? -50 : 0);
-      m.options.title = L10(joy.nom);
-    });
-    startMarker.setIcon(startIkon());
-  }
-
-  // Yo‘l chizig‘i: aniq yo‘l bo‘lsa — o‘sha, bo‘lmasa silliq egri punktir
-  function egri(a, b) {
-    const o = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const c = [o[0] - (b[1] - a[1]) * 0.16, o[1] + (b[0] - a[0]) * 0.16];
-    const n = 40; const r = [];
-    for (let i = 0; i <= n; i += 1) {
-      const k = i / n; const q = 1 - k;
-      r.push([q * q * a[0] + 2 * q * k * c[0] + k * k * b[0], q * q * a[1] + 2 * q * k * c[1] + k * k * b[1]]);
-    }
-    return r;
-  }
-  function chiziqlarniChiz(reja) {
-    chiziqlar.clearLayers();
-    reja.oyoqlar.forEach(([a, b, rang]) => {
-      if (!rang) return;
-      const nuqtalar = yol(a, b).nuqtalar || egri(a, b);
-      L.polyline(nuqtalar, { color: '#fff', weight: 8, opacity: 0.75, interactive: false }).addTo(chiziqlar);
-      L.polyline(nuqtalar, { color: rang, weight: 4.5, opacity: 0.95, dashArray: '1 11', lineCap: 'round', className: 'yol-chiziq', interactive: false }).addTo(chiziqlar);
-    });
-  }
-
-  // Haqiqiy yo‘l chiziqlarini yo‘l xizmatidan olish (kalitsiz OSRM). Xato bo‘lsa — taxminiy qiymatlar qoladi.
-  async function aniqYollar(oyoqlar) {
-    if (!SOZLAMALAR.yolXizmati || !oyoqlar.length) return false;
-    const kerak = oyoqlar.filter(([a, b]) => !yolKesh.has(yolKalit(a, b)));
-    if (!kerak.length) return false;
-    const nuqtalar = [oyoqlar[0][0], ...oyoqlar.map((o) => o[1])];
-    const url = `${SOZLAMALAR.yolXizmati}${nuqtalar.map((p) => `${p[1]},${p[0]}`).join(';')}?overview=false&steps=true&geometries=geojson`;
-    try {
-      const nazorat = new AbortController(); const taymer = setTimeout(() => nazorat.abort(), 7000);
-      const javob = await fetch(url, { signal: nazorat.signal });
-      clearTimeout(taymer);
-      if (!javob.ok) return false;
-      const data = await javob.json();
-      const legs = data?.routes?.[0]?.legs;
-      if (!legs || legs.length !== oyoqlar.length) return false;
-      legs.forEach((leg, i) => {
-        const [a, b] = oyoqlar[i];
-        const koord = leg.steps.flatMap((s) => s.geometry.coordinates.map(([lo, la]) => [la, lo]));
-        if (!koord.length) return;
-        yolKesh.set(yolKalit(a, b), {
-          km: leg.distance / 1000,
-          min: yuvarla5(leg.duration / 60 + SOZLAMALAR.toxtashDaqiqa),
-          nuqtalar: [a, ...koord, b],
-        });
-      });
-      return true;
-    } catch { return false; }
-  }
-
-  function joriyReja() { return rejim === 'barchasi' ? kunlikReja() : yakkaReja(joyById[rejim]); }
-
-  async function xaritaRejimi(yangi) {
-    rejim = yangi;
-    document.getElementById('boshView').hidden = true;
-    document.getElementById('xaritaView').hidden = false;
-    document.body.classList.add('is-map');
-    window.scrollTo(0, 0);
-    if (!xaritaniYarat()) { panelniChiz(); sarlavhaniYangila(); return; }
-    map.invalidateSize();
-    if (ochiqPopup) map.closePopup(ochiqPopup);
-    belgilarniYangila();
-    const reja = joriyReja();
-    chiziqlarniChiz(reja); panelniChiz(); sarlavhaniYangila();
-    uchish();
-    const r = rejim;
-    if (await aniqYollar(reja.oyoqlar) && r === rejim) { const yangiReja = joriyReja(); chiziqlarniChiz(yangiReja); panelniChiz(); }
-  }
-
-  // Animatsiya: viloyat → Termiz → tanlangan joy (yoki barcha joylar)
-  function uchish() {
-    const id = ++parvoz;
-    const tayyor = () => id === parvoz;
-    const yakun = () => {
-      if (rejim === 'barchasi') {
-        const chegara = L.latLngBounds([BOSHLANISH.koordinata, ...YONALISHLAR.map((j) => j.koordinata)]);
-        kamHarakat ? map.fitBounds(chegara, { padding: [60, 60] }) : map.flyToBounds(chegara, { padding: [60, 60], duration: 1.4 });
-      } else {
-        const joy = joyById[rejim];
-        if (kamHarakat) { map.setView(joy.koordinata, XARITA.joyZoom - 1); if (hoverBor) kartaniOch(joy.id, true); return; }
-        map.flyTo(joy.koordinata, XARITA.joyZoom - 1, { duration: 1.8 });
-        map.once('moveend', () => { if (tayyor() && hoverBor) kartaniOch(joy.id, true); });
-      }
+    const osmon = () => {
+      const z = map.getZoom(); const c = map.getContainer().classList;
+      c.toggle('osmon', z >= 4.5); c.toggle('uzoq', z < 13.6); c.toggle('yer', z < 9);
     };
-    map.stop();
-    if (kamHarakat) { yakun(); return; }
-    const kichikEkran = window.matchMedia('(max-width: 600px)').matches;
-    map.setView(XARITA.viloyat.markaz, XARITA.viloyat.zoom - (kichikEkran ? 1 : 0), { animate: false });
-    setTimeout(() => {
-      if (!tayyor()) return;
-      map.flyTo(XARITA.shahar.markaz, XARITA.shahar.zoom, { duration: 1.7 });
-      map.once('moveend', () => { if (tayyor()) setTimeout(() => { if (tayyor()) yakun(); }, 250); });
-    }, 450);
+    map.on('zoom', osmon); osmon();
+
+    map.on('render', ustQatlamlar);
+    map.on('load', () => {
+      bekatMarkerlari();
+      harakatniBoshla();
+      yollarniYukla();
+      $('#yuklanish').classList.add('tayyor');
+      korinsaBoshla(kirishParvozi);
+      // Manbalar yozuvi xaritani yopmasin: bir necha soniyadan keyin yig‘iladi (ⓘ bosilsa ochiladi).
+      setTimeout(() => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 6000);
+    });
+  }
+
+  function yolChiziqlari() {
+    return {
+      type: 'FeatureCollection',
+      features: [
+        ...tolalar.map((y, j) => ({ type: 'Feature', properties: { rang: bekatlar[j + 1].color }, geometry: { type: 'LineString', coordinates: y.nuqtalar } })),
+        { type: 'Feature', properties: { rang: '#f4efe4', qaytish: true }, geometry: { type: 'LineString', coordinates: qaytishYoli.nuqtalar } },
+      ],
+    };
+  }
+
+  /* ---------- Obidalar ---------- */
+  function rasmEl(b, i = 0) {
+    const img = new Image(); img.alt = ''; img.decoding = 'async';
+    img.src = b.images?.[i] || '';
+    img.onerror = () => { img.onerror = null; img.remove(); };
+    return img;
+  }
+  // MapLibre 5 relyef yoqilganda har bir belgi uchun xarita har siljiganda GPU chuqurligini o‘qiydi
+  // (readPixels) — bu kadrni to‘xtatib qo‘yadi va harakat “qotadi”. Termiz tekis, belgini tog‘ to‘smaydi,
+  // shuning uchun faqat yer sharining orqa tomoni tekshiriladi. (maplibre-gl@5.24.1 ga mos.)
+  function yengilBelgi(m) {
+    if (typeof m._updateOpacity !== 'function') return m;
+    m._updateOpacity = function () {
+      const yopiq = !!this._map?.transform?.isLocationOccluded?.(this._lngLat);
+      const o = yopiq ? this._opacityWhenCovered : this._opacity;
+      if (this._element.style.opacity !== o) { this._element.style.opacity = o; this._element.classList.toggle('maplibregl-marker-covered', yopiq); }
+    };
+    return m;
+  }
+  function bekatMarkerlari() {
+    markerlar = bekatlar.map((b, i) => {
+      const el = document.createElement('div');
+      el.className = i === 0 ? 'obida-tashqi boshi' : 'obida-tashqi';
+      el.innerHTML = `<div class="obida" style="--c:${esc(b.color)}"><div class="obida-foto"></div><b>${i === 0 ? '★' : i}</b><span></span></div>`;
+      if (b.images?.length) el.querySelector('.obida-foto').append(rasmEl(b));
+      else el.querySelector('.obida-foto').innerHTML = `<i class="obida-ikon">${ikon(I.bino)}</i>`;
+      el.querySelector('span').textContent = v(b.name);
+      el.setAttribute('role', 'button'); el.tabIndex = 0;
+      el.setAttribute('aria-label', v(b.title));
+      const och = (e) => { e.stopPropagation(); foydalanuvchi = true; toxtat(); aylanishniQoy(false); bekatgaBor(i); };
+      el.addEventListener('click', och);
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') och(e); });
+      return yengilBelgi(new maplibregl.Marker({ element: el, anchor: 'center' })).setLngLat(LL(b.gps)).addTo(map);
+    });
+  }
+  function faolMarker(i) {
+    markerlar.forEach((m, k) => {
+      m.getElement().querySelector('.obida').classList.toggle('faol', k === i);
+      m.getElement().style.zIndex = k === i ? '2' : '';
+    });
   }
 
   /* ---------- Ma’lumot kartochkasi ---------- */
-  function kartaHtml(joy) {
-    const rasmlar = joy.rasmlar.slice(0, 3);
-    return `<article class="kj" style="--c:${esc(joy.rang)}">
-      <div class="galereya" data-i="0" data-n="${rasmlar.length}">
-        <div class="g-iz">${rasmlar.map((r, i) => rasm(r, joy, 'cover', `${L10(joy.nom)} — ${i + 1}`)).join('')}</div>
-        ${rasmlar.length > 1 ? `<button class="g-tugma g-oldingi" type="button" data-g="-1" aria-label="${esc(t('oldingi'))}">${ikon('chap')}</button>
-        <button class="g-tugma g-keyingi" type="button" data-g="1" aria-label="${esc(t('keyingi'))}">${ikon('ong')}</button>
-        <div class="g-nuqtalar">${rasmlar.map((_, i) => `<button type="button" data-gi="${i}" aria-label="${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div>` : ''}
-      </div>
-      <div class="kj-body">
-        <div class="kj-teglar"><span class="kj-teg">${esc(L10(joy.davr))}</span><span class="kj-teg">${esc(L10(joy.turi))}</span></div>
-        <h3>${esc(L10(joy.nom))}</h3>
-        <p class="kj-tarix">${esc(L10(joy.tarix))}</p>
-        <div class="kj-info">
-          ${[['soat', 'ishVaqti'], ['chipta', 'kirishNarxi'], ['quyosh', 'tavsiyaVaqt']].map(([i, k]) => `<div>${ikon(i)}<p><b>${esc(t(k))}</b><span>${esc(L10(joy[k]))}</span></p></div>`).join('')}
+  let rasmTaymer = 0;
+  function kartaniKorsat(i, animatsiya = true) {
+    const b = bekatlar[i]; const k = $('#karta');
+    const vaqt = vaqtlar[i];
+    k.style.setProperty('--c', b.color);
+    k.innerHTML = `<div class="karta-rasm"></div>
+      <div class="karta-body">
+        <div class="karta-ust">${soat(vaqt.dan)}–${soat(vaqt.gacha)} · ${esc(v(b.era))}</div>
+        <h2>${esc(v(b.title))}</h2>
+        ${b.intro ? `<p>${esc(v(b.intro))}</p>` : ''}
+        ${b.history ? `<p>${esc(v(b.history))}</p>` : ''}
+        ${b.fact ? `<p class="fakt">★ ${esc(v(b.fact))}</p>` : ''}
+        ${b.hours ? `<p>🕘 ${esc(v(b.hours))}</p>` : ''}
+        ${vaqt.tanaffus ? `<p class="fakt">🍽 ${t(`Keyin ${vaqt.tanaffus} daqiqa tushlik tanaffusi.`, `Followed by a ${vaqt.tanaffus}-minute lunch break.`)}</p>` : ''}
+        <div class="karta-tugmalar">
+          <button type="button" data-kart="-1" ${i === 0 ? 'disabled' : ''}>${ikon(I.oldingi)}${t('Oldingi', 'Back')}</button>
+          <button type="button" class="asosiy" data-kart="1">${i === bekatlar.length - 1 ? t('Butun yo‘l', 'Whole route') : (oynayapti ? t('Keyingi', 'Next') : t('Davom etish', 'Continue'))}${ikon(I.keyingi)}</button>
         </div>
-        <p class="kj-fakt"><b>${ikon('yulduz')}${esc(t('fakt'))}</b>${esc(L10(joy.fakt))}</p>
       </div>
-    </article>`;
+      <button type="button" class="karta-yop" aria-label="${t('Yopish', 'Close')}">×</button>`;
+    if (!animatsiya) k.style.animation = 'none'; else k.style.animation = '';
+    const r = k.querySelector('.karta-rasm');
+    r.insertAdjacentHTML('beforeend', `<span class="karta-raqam"><b>${i === 0 ? '★' : i}</b>${esc(v(b.name))}</span>`);
+    const rasmlar = (b.images || []).map((_, n) => rasmEl(b, n));
+    rasmlar.forEach((img) => r.prepend(img));
+    let n = 0; const korsat = () => rasmlar.forEach((img, m) => img.classList.toggle('ko-rin', m === n));
+    rasmlar[0]?.addEventListener('load', korsat); korsat();
+    clearInterval(rasmTaymer);
+    if (rasmlar.length > 1 && !kamHarakat) rasmTaymer = setInterval(() => { n = (n + 1) % rasmlar.length; korsat(); }, 3800);
+    k.hidden = false;
   }
-
-  function kartaniOch(joyId, qadash) {
-    const joy = joyById[joyId];
-    if (!joy || !map) return;
-    clearTimeout(yopishTaymer);
-    if (ochiqPopup?.joyId === joyId && map.hasLayer(ochiqPopup)) { qadalgan = qadalgan || qadash; return; }
-    const ikonOlcham = markerlar[joyId].options.icon.options.iconSize[0];
-    const popup = L.popup({
-      className: 'joy-popup', maxWidth: 340, minWidth: 260, autoPan: qadash, autoPanPadding: [24, 24],
-      offset: [0, -ikonOlcham / 2 - 4], closeButton: true, autoClose: true,
-    }).setLatLng(joy.koordinata).setContent(kartaHtml(joy));
-    popup.joyId = joyId;
-    map.openPopup(popup);
-    ochiqPopup = popup; qadalgan = qadash;
-    const yopish = popup.getElement()?.querySelector('.leaflet-popup-close-button');
-    if (yopish) yopish.setAttribute('aria-label', t('yopish'));
-  }
-  function yopishniRejala() {
-    clearTimeout(yopishTaymer);
-    yopishTaymer = setTimeout(() => { if (ochiqPopup && !qadalgan) map.closePopup(ochiqPopup); }, 320);
-  }
-  // Galereya tugmalari
-  document.addEventListener('click', (e) => {
-    const tugma = e.target.closest('[data-g], [data-gi]');
+  $('#karta').addEventListener('click', (e) => {
+    if (e.target.closest('.karta-yop')) { $('#karta').hidden = true; clearInterval(rasmTaymer); return; }
+    const tugma = e.target.closest('[data-kart]');
     if (!tugma) return;
-    const g = tugma.closest('.galereya');
-    const n = Number(g.dataset.n);
-    let i = Number(g.dataset.i);
-    i = tugma.dataset.gi != null ? Number(tugma.dataset.gi) : (i + Number(tugma.dataset.g) + n) % n;
-    g.dataset.i = i;
-    g.querySelector('.g-iz').style.transform = `translateX(${-i * 100}%)`;
-    g.querySelectorAll('[data-gi]').forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
-    if (ochiqPopup) qadalgan = true;
+    const qadam = Number(tugma.dataset.kart);
+    foydalanuvchi = true;
+    if (qadam < 0) { toxtat(); bekatgaBor(Math.max(0, joriy - 1)); return; }
+    if (joriy >= bekatlar.length - 1) { toxtat(); umumiyKorinish(); return; }
+    if (oynayapti) keyingiSignal = true; else sayohat(joriy);
   });
 
-  /* ---------- Reja paneli ---------- */
-  function qatorHtml(q) {
-    const joy = joyById[q.joyId];
-    const rang = q.joyId === 'start' || !joy ? '#2a211b' : joy.rang;
-    const vaqt = q.oxiri ? `${soatMatn(q.vaqt)}<small>–${soatMatn(q.oxiri)}</small>` : soatMatn(q.vaqt);
-    const meta = [];
-    if (q.davom) meta.push(`<span>${ikon(q.tur === 'tushlik' ? 'taom' : 'soat')}${esc(davomMatn(q.davom))}</span>`);
-    if (q.yol) meta.push(`<span>${ikon('mashina')}${esc(L10(SOZLAMALAR.transport))} · ${esc(kmMatn(q.yol.km))} · ${esc(davomMatn(q.yol.min))}</span>`);
-    if (q.tur === 'yetib' || q.tur === 'qaytdi') meta.push(`<span>${ikon('joy')}${esc(q.tur === 'qaytdi' ? L10(BOSHLANISH.izoh) : L10(joy?.nom))}</span>`);
-    const nom = `${q.raqam ? `<span class="qator-raqam">${q.raqam}</span>` : ''}${esc(q.nom)}`;
-    const ichki = `<span class="qator-vaqt">${vaqt}</span><span class="qator-nuqta"></span><span><span class="qator-nom">${nom}</span>${meta.length ? `<span class="qator-meta">${meta.join('')}</span>` : ''}</span>`;
-    const cls = `qator qator--${q.tur === 'joy' ? 'joy' : 'oddiy'}`;
-    return q.joyId
-      ? `<li><button type="button" class="${cls}" style="--c:${esc(rang)}" data-fokus="${esc(q.joyId)}">${ichki}</button></li>`
-      : `<li><div class="${cls}" style="--c:${esc(rang)}">${ichki}</div></li>`;
+  /* ---------- Kamera harakatlari ---------- */
+  function uch(opts) {
+    return new Promise((res) => {
+      if (kamHarakat) { map.jumpTo(opts); res(); return; }
+      map.once('moveend', () => res()); map.flyTo({ ...opts, essential: true });
+    });
+  }
+  function umumiyKamera() {
+    // Yo‘l g‘arbdan sharqqa cho‘zilgan: tik ekranda xaritani burib, yo‘lni ekran bo‘ylab joylaymiz.
+    const tik = innerHeight > innerWidth * 1.15;
+    const burchak = tik ? 72 : 18; const qiyalik = tik ? 52 : 58;
+    const chegara = bekatlar.reduce((b, s) => b.extend(LL(s.gps)), new maplibregl.LngLatBounds(LL(bekatlar[0].gps), LL(bekatlar[0].gps)));
+    const kam = map.cameraForBounds(chegara, { padding: innerWidth > 760 ? { top: 110, bottom: 150, left: 120, right: 120 } : { top: 90, bottom: 150, left: 40, right: 40 }, bearing: burchak });
+    return { center: kam?.center || LL(bekatlar[0].gps), zoom: Math.min((kam?.zoom || 12.5), 13.6), pitch: qiyalik, bearing: burchak };
+  }
+  async function kirishParvozi() {
+    if (foydalanuvchi) return;
+    if (kamHarakat) { map.jumpTo(umumiyKamera()); return; }
+    await kut(500);
+    if (foydalanuvchi) return;
+    await uch({ center: [67.25, 37.6], zoom: 7.6, pitch: 38, bearing: -8, duration: 6500, curve: 1.6 });
+    if (foydalanuvchi) return;
+    await uch({ ...umumiyKamera(), duration: 4200 });
+    if (!foydalanuvchi && !oynayapti) aylanishniQoy(true);
+  }
+  function umumiyKorinish() {
+    joriy = -1; faolMarker(-1); bekatlarRoyxati(); boshlashTugmasi();
+    $('#karta').hidden = true;
+    uch({ ...umumiyKamera(), duration: 2600 });
+  }
+  async function bekatgaBor(i) {
+    joriy = i; faolMarker(i); bekatlarRoyxati(); boshlashTugmasi(); kartaniKorsat(i);
+    const tugma = document.querySelector(`[data-bekat="${i}"]`);
+    tugma?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: kamHarakat ? 'auto' : 'smooth' });
+    const kichik = innerWidth <= 760;
+    await uch({ center: LL(bekatlar[i].gps), zoom: kichik ? 16.2 : 16.8, pitch: 62, bearing: (map.getBearing() + 35) % 360, duration: 2600, offset: kichik ? [0, -90] : [-150, 20] });
   }
 
-  function panelniChiz() {
-    const reja = joriyReja();
-    const barchasi = rejim === 'barchasi';
-    const joy = barchasi ? null : joyById[rejim];
-    const rang = joy ? joy.rang : 'var(--amu)';
-    const ziyoratBor = reja.joylar.some((j) => j.ziyoratgoh);
-    const maslahatlar = [...(UMUMIY_MASLAHATLAR[til] || UMUMIY_MASLAHATLAR.uz), ...reja.joylar.flatMap((j) => L10(j.olibBorish) || [])];
-    const narx = barchasi ? KUNLIK_REJA.narx : joy.narx;
-    const bron = saytHavolasi(barchasi ? KUNLIK_REJA.bron : (joy.bron || KUNLIK_REJA.bron));
-    const tel = SOZLAMALAR.telefon;
-
-    document.getElementById('panel').innerHTML = `
-      <div class="panel-bosh" style="--c:${esc(rang)}">
-        <span class="panel-belgi">${ikon(barchasi ? 'xarita' : 'joy')}</span>
-        <div>
-          <span class="panel-ustki">${esc(t('reja'))}</span>
-          <h2>${esc(barchasi ? t('barchasiNom') : L10(joy.nom))}</h2>
-          <p>${esc(barchasi ? `${t('barchasiQisqa')} · ${t('joylar6')}` : `${L10(joy.davr)} · ${L10(joy.turi)}`)}</p>
-        </div>
-      </div>
-      <p class="maslahat-satr">${ikon('strelka')}${esc(hoverBor ? t('hoverMaslahat') : t('bosishMaslahat'))}</p>
-      <ol class="reja">${reja.qatorlar.map(qatorHtml).join('')}</ol>
-      <h3>${esc(t('jamiDavomiylik'))} · ${esc(t('jamiMasofa'))}</h3>
-      <div class="jami">
-        <div><small>${esc(t('jamiDavomiylik'))}</small><strong>≈ ${esc(davomMatn(reja.jamiDaq))}</strong></div>
-        <div><small>${esc(t('jamiMasofa'))}</small><strong>≈ ${esc(kmMatn(reja.jamiKm))}</strong></div>
-        <div><small>${esc(t('joylarSoni'))}</small><strong>${reja.joylar.length}</strong></div>
-        <div><small>${esc(t('transport'))}</small><strong>${esc(L10(SOZLAMALAR.transport))}</strong></div>
-      </div>
-      <h3>${esc(t('olibBorish'))}</h3>
-      <ul class="royxat" style="--c:${esc(rang)}">${[...new Set(maslahatlar)].map((m) => `<li>${ikon('belgi')}${esc(m)}</li>`).join('')}</ul>
-      ${ziyoratBor ? `<h3>${esc(t('kiyinishOdobi'))}</h3><ul class="royxat royxat--odob">${(ZIYORAT_ODOBI[til] || ZIYORAT_ODOBI.uz).map((m) => `<li>${ikon('odob')}${esc(m)}</li>`).join('')}</ul>` : ''}
-      <p class="izoh">${esc(t('taxminiy'))}</p>
-      <div class="panel-cta">
-        <div><small>${esc(t('narx'))}</small><strong>${esc(narxMatn(narx))}</strong></div>
-        <div class="cta-tugmalar">
-          ${bron ? `<a class="tugma" href="${esc(bron)}"${tashqiTarget}>${esc(t('bronQilish'))} ${ikon('strelka')}</a>` : ''}
-          ${tel ? `<a class="tugma ${bron ? 'tugma--shaffof' : ''}" href="tel:${esc(tel.replace(/[^+\d]/g, ''))}"${tashqiTarget}>${ikon('tel')}${esc(tel)}</a>` : ''}
-        </div>
-      </div>`;
+  /* ---------- Avtomatik sayohat ---------- */
+  let keyingiSignal = false;
+  function toxtat() {
+    if (!oynayapti) return;
+    oynayapti = false; sayohatId += 1; map.stop();
+    avtobusQoy(null);
+    $('#sayohatSoati') && ($('#sayohatSoati').textContent = '');
+    boshlashTugmasi(); bekatlarRoyxati();
+    if (joriy >= 0 && !$('#karta').hidden) kartaniKorsat(joriy, false);
   }
-
-  document.getElementById('panel').addEventListener('click', (e) => {
-    const q = e.target.closest('[data-fokus]');
-    if (!q || !map) return;
-    const id = q.dataset.fokus;
-    const id2 = ++parvoz;
-    if (window.matchMedia('(max-width: 899px)').matches) document.querySelector('.map-wrap').scrollIntoView({ behavior: kamHarakat ? 'auto' : 'smooth', block: 'start' });
-    if (id === 'start') { map.flyTo(BOSHLANISH.koordinata, XARITA.joyZoom - 1, { duration: kamHarakat ? 0 : 1.2 }); return; }
-    const joy = joyById[id];
-    map.closePopup();
-    map.flyTo(joy.koordinata, XARITA.joyZoom, { duration: kamHarakat ? 0 : 1.2 });
-    map.once('moveend', () => { if (id2 === parvoz) kartaniOch(id, true); });
-  });
-
-  function sarlavhaniYangila() {
-    const el = document.getElementById('mapTitle');
-    const joy = joyById[rejim];
-    el.style.setProperty('--c', joy ? joy.rang : 'var(--amu)');
-    el.querySelector('strong').textContent = joy ? L10(joy.nom) : t('barchasiNom');
-    document.title = `${joy ? L10(joy.nom) : t('barchasiNom')} — ${t('brand')}`;
-  }
-
-  /* ---------- Qatlam va til ---------- */
-  document.querySelectorAll('[data-qatlam]').forEach((b) => b.addEventListener('click', () => {
-    if (!map || b.dataset.qatlam === joriyQatlam) return;
-    map.removeLayer(qatlamlar[joriyQatlam]);
-    joriyQatlam = b.dataset.qatlam;
-    qatlamlar[joriyQatlam].addTo(map);
-    document.querySelectorAll('[data-qatlam]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  }));
-
-  function matnlarniQoy() {
-    document.documentElement.lang = til;
-    document.querySelectorAll('[data-matn]').forEach((el) => { el.textContent = t(el.dataset.matn); });
-    document.querySelectorAll('[data-til]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.til === til)));
-  }
-  document.querySelectorAll('[data-til]').forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.til === til) return;
-    til = b.dataset.til;
-    try { localStorage.setItem('termiz-til', til); } catch { /* yo‘q */ }
-    matnlarniQoy();
-    if (rejim && map) {
-      if (ochiqPopup) map.closePopup(ochiqPopup);
-      belgilarniYangila(); panelniChiz(); sarlavhaniYangila();
+  async function sayohat(dan = -1) {
+    const id = ++sayohatId; oynayapti = true; aylanishniQoy(false); foydalanuvchi = true;
+    $('#boshlash').classList.remove('chaqir');
+    boshlashTugmasi();
+    const ishla = () => id === sayohatId;
+    let i = dan;
+    if (i < 0) { otganBekat = 0; await bekatgaBor(0); if (!ishla()) return; await aylanibTur(4500, ishla); i = 0; }
+    for (; i < bekatlar.length - 1; i += 1) {
+      if (!ishla()) return;
+      $('#karta').hidden = true;
+      await haydash(i, ishla);
+      if (!ishla()) return;
+      otganBekat = i + 1;
+      await bekatgaBor(i + 1);
+      if (!ishla()) return;
+      await aylanibTur(9000, ishla);
     }
-    if (!rejim) { boshSahifa(); document.title = t('sarlavha'); }
-  }));
-
-  /* ---------- Sahifalar orasida o‘tish (#barchasi, #yonalish/<id>) ---------- */
-  function bosh() {
-    rejim = null; ++parvoz;
-    if (map && ochiqPopup) map.closePopup(ochiqPopup);
-    document.body.classList.remove('is-map');
-    document.getElementById('xaritaView').hidden = true;
-    document.getElementById('boshView').hidden = false;
-    document.title = t('sarlavha');
-    boshSahifa();
+    if (!ishla()) return;
+    oynayapti = false; avtobusQoy(null);
+    $('#sayohatSoati').textContent = '';
+    umumiyKorinish(); aylanishniQoy(true);
   }
-  function yonalishniOch() {
-    const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
-    if (h === 'barchasi') return xaritaRejimi('barchasi');
-    if (h.startsWith('yonalish/') && joyById[h.slice(9)]) return xaritaRejimi(h.slice(9));
-    const oldingi = rejim;
-    bosh();
-    if (oldingi) window.scrollTo(0, 0);
+  function aylanibTur(ms, ishla) {
+    keyingiSignal = false;
+    return new Promise((res) => {
+      if (kamHarakat) { const tm = setInterval(() => { if (!ishla() || keyingiSignal) { clearInterval(tm); res(); } }, 200); setTimeout(() => { clearInterval(tm); res(); }, ms); return; }
+      let oldin = performance.now(); const tugash = oldin + ms;
+      const qadam = (hozir) => {
+        if (!ishla() || keyingiSignal || hozir >= tugash) { res(); return; }
+        map.setBearing(map.getBearing() + ((hozir - oldin) / 1000) * 5.5); oldin = hozir;
+        requestAnimationFrame(qadam);
+      };
+      requestAnimationFrame(qadam);
+    });
   }
-  document.querySelectorAll('[data-yol="bosh"]').forEach((a) => a.addEventListener('click', (e) => {
-    e.preventDefault();
-    if (location.hash) history.pushState(null, '', location.pathname + location.search);
-    yonalishniOch();
-  }));
-  window.addEventListener('hashchange', yonalishniOch);
-  window.addEventListener('popstate', yonalishniOch);
+  function avtobusQoy(holat) {
+    if (!avtobus !== !holat) $('#map').toggleAttribute('data-avtobus', !!holat); // testlar va uslublar uchun
+    avtobus = holat;
+  }
+  function haydash(j, ishla) {
+    const yol = tolalar[j];
+    const davom = clamp((yol.uzunlik / 1000) * 950, 6000, 13000) / (JONLI.sayohatTezligi || 1);
+    const ketish = vaqtlar[j].gacha + (vaqtlar[j].tanaffus || 0); const kelish = vaqtlar[j + 1].dan;
+    const a = yol.nuqtalar[0]; const b = yol.nuqtalar.at(-1);
+    // Kamera yo‘l bo‘ylab oldinga qaraydi: mikroavtobus ekranda pastdan yuqoriga yuradi.
+    const burchak = yonalish(a, b);
+    const chegara = yol.nuqtalar.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(a, a));
+    const kichik = innerWidth <= 760;
+    const kam = map.cameraForBounds(chegara, { bearing: burchak, padding: kichik ? { top: 80, bottom: 150, left: 30, right: 30 } : { top: 110, bottom: 140, left: 90, right: 90 } });
+    const markaz = kam?.center ? [kam.center.lng ?? kam.center[0], kam.center.lat ?? kam.center[1]] : a;
+    const zoom = clamp((kam?.zoom ?? 14) - 0.2, 12.4, 15.4);
+    avtobusQoy({ p: a, b: yolNuqtasi(yol, 0).b });
+    let soatMatni = '';
+    return new Promise(async (res) => {
+      await uch({ center: markaz, zoom, pitch: 55, bearing: burchak, duration: 2200 });
+      if (!ishla()) { res(); return; }
+      const t0 = performance.now();
+      const qadam = (hozir) => {
+        if (!ishla()) { res(); return; }
+        const k = clamp((hozir - t0) / davom, 0, 1);
+        const e = k < 0.5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2; // yumshoq tezlanish
+        const nuqta = yolNuqtasi(yol, e * yol.uzunlik);
+        avtobusQoy({ p: nuqta.p, b: nuqta.b });
+        // Kamera sekin suriladi, masshtab o‘zgarmaydi: yangi plitkalar kamroq yuklanadi.
+        if (!kamHarakat) {
+          map.jumpTo({
+            center: [markaz[0] + (nuqta.p[0] - markaz[0]) * 0.3, markaz[1] + (nuqta.p[1] - markaz[1]) * 0.3],
+            bearing: burchak + Math.sin(k * Math.PI) * 6,
+          });
+        }
+        const matn = ` · ${t('sayohat vaqti', 'tour time')} ${soat(ketish + (kelish - ketish) * k)}`;
+        if (matn !== soatMatni) { soatMatni = matn; const s = $('#sayohatSoati'); if (s) s.textContent = matn; }
+        if (k >= 1) { res(); return; }
+        requestAnimationFrame(qadam);
+      };
+      requestAnimationFrame(qadam);
+    });
+  }
 
-  if (embed) document.body.classList.add('is-embed');
-  matnlarniQoy();
-  yonalishniOch();
+  /* ---------- Mashinalar, odamlar va mikroavtobus ----------
+     Ular xarita ustidagi alohida kanvasga chiziladi (xarita ma’lumoti sifatida emas): shunda xarita
+     har kadrda qayta qurilmaydi. Kanvas xarita chizilgan zahoti, xuddi shu kamera bilan yangilanadi. */
+  function sprayt(en, boy, chiz) {
+    const c = document.createElement('canvas'); c.width = en; c.height = boy; chiz(c.getContext('2d')); return c;
+  }
+  const mashinaRasmi = Object.fromEntries(Object.entries({ oq: '#f4f4f2', oq2: '#e9ecef', kumush: '#b8bec6', qora: '#24272b', qizil: '#c2362f', kok: '#2f5fa7', sariq: '#f2c230' })
+    .map(([nom, rang]) => [nom, sprayt(40, 80, (g) => {
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.roundRect(5, 6, 32, 70, 12); g.fill();
+      g.fillStyle = rang; g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 2; g.beginPath(); g.roundRect(4, 3, 32, 72, 12); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(20,30,40,.85)'; g.beginPath(); g.roundRect(9, 17, 22, 12, 4); g.fill(); g.beginPath(); g.roundRect(9, 54, 22, 9, 3); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(10, 31, 20, 21);
+      g.fillStyle = '#fff8d0'; g.fillRect(8, 4, 6, 3); g.fillRect(26, 4, 6, 3);
+      g.fillStyle = '#ff5a4a'; g.fillRect(8, 72, 6, 2); g.fillRect(26, 72, 6, 2);
+      if (nom === 'sariq') { g.fillStyle = '#222'; g.fillRect(14, 38, 12, 6); }
+    })]));
+  const avtobusRasmi = sprayt(52, 96, (g) => {
+    g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.roundRect(7, 9, 44, 84, 14); g.fill();
+    g.fillStyle = '#ffcf7a'; g.strokeStyle = '#1b1408'; g.lineWidth = 3; g.beginPath(); g.roundRect(4, 4, 44, 84, 14); g.fill(); g.stroke();
+    g.fillStyle = '#1d2a36'; g.beginPath(); g.roundRect(10, 12, 32, 16, 6); g.fill(); g.beginPath(); g.roundRect(10, 72, 32, 10, 4); g.fill();
+    g.fillStyle = '#fff3d6'; g.beginPath(); g.roundRect(10, 34, 32, 34, 4); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(12, 7, 3.2, 0, Math.PI * 2); g.arc(40, 7, 3.2, 0, Math.PI * 2); g.fill();
+  });
+  const mashinaRanglari = ['oq', 'oq', 'oq2', 'oq', 'kumush', 'kumush', 'qora', 'qizil', 'kok', 'sariq'];
+  const mashinalar = []; const odamlar = [];
+  function mashinaQosh(yollar, soni) {
+    const jami = yollar.reduce((s, y) => s + y.uzunlik, 0);
+    for (let k = 0; k < soni; k += 1) {
+      let r = tasodif() * jami; let yol = yollar[0];
+      for (const y of yollar) { if (r < y.uzunlik) { yol = y; break; } r -= y.uzunlik; }
+      mashinalar.push({ yol, d: tasodif() * yol.uzunlik, yon: tasodif() < 0.5 ? 1 : -1, tezlik: ((30 + tasodif() * 32) / 3.6) * JONLI.harakatTezligi, rasm: mashinaRasmi[mashinaRanglari[Math.floor(tasodif() * mashinaRanglari.length)]] });
+    }
+  }
+  function odamQosh(markaz, soni, radius) {
+    const kiyim = ['#f5f5f5', '#2b2b2b', '#c0392b', '#2e86c1', '#f1c40f', '#16a085', '#8e44ad', '#e67e22', '#ecf0f1', '#34495e'];
+    for (let k = 0; k < soni; k += 1) {
+      const q = () => { const a = tasodif() * Math.PI * 2; const m = Math.sqrt(tasodif()) * radius; return [Math.cos(a) * m, Math.sin(a) * m]; };
+      const o = q();
+      odamlar.push({ markaz, x: o[0], y: o[1], maqsad: q(), q, tezlik: (0.9 + tasodif() * 0.7) * JONLI.harakatTezligi, kutish: tasodif() * 3, r: kiyim[Math.floor(tasodif() * kiyim.length)] });
+    }
+    odamlar.sort((p, q) => (p.r < q.r ? -1 : p.r > q.r ? 1 : 0)); // bir rangdagilar birga chiziladi
+  }
+  async function yolOl(a, b) { // a, b — [kenglik, uzunlik]; javob — [uzunlik, kenglik] nuqtalar yoki null
+    if (!JONLI.yolXizmati) return null;
+    try {
+      const nazorat = new AbortController(); const tm = setTimeout(() => nazorat.abort(), 9000);
+      const javob = await fetch(`${JONLI.yolXizmati}${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`, { signal: nazorat.signal });
+      clearTimeout(tm);
+      const k = (await javob.json())?.routes?.[0]?.geometry?.coordinates;
+      return k?.length > 1 ? k : null;
+    } catch { return null; } // yo‘l xizmati ishlamasa, to‘g‘ri chiziq qoladi
+  }
+  async function yollarniYukla() {
+    const uzunlik = (y) => y.uzunlik;
+    const jami = () => tolalar.reduce((s, y) => s + uzunlik(y), 0) || 1;
+    await Promise.all([
+      ...bekatlar.slice(1).map(async (b, j) => {
+        const k = await yolOl(bekatlar[j].gps, b.gps);
+        if (!k) return;
+        tolalar[j] = yolTayyorla(k);
+        map.getSource('yol')?.setData(yolChiziqlari());
+        mashinaQosh([tolalar[j]], Math.max(3, Math.round(JONLI.mashinalar * (tolalar[j].uzunlik / jami()))));
+      }),
+      (async () => {
+        const k = await yolOl(bekatlar.at(-1).gps, bekatlar[0].gps);
+        if (!k) return;
+        qaytishYoli = yolTayyorla(k);
+        map.getSource('yol')?.setData(yolChiziqlari());
+        mashinaQosh([qaytishYoli], 6);
+      })(),
+      ...(JONLI.shaharYollari || []).map(async ([a, b]) => {
+        const k = await yolOl(a, b);
+        if (k) mashinaQosh([yolTayyorla(k)], Math.round(JONLI.qoshimchaMashinalar / JONLI.shaharYollari.length));
+      }),
+    ]);
+  }
+  function harakatniBoshla() {
+    bekatlar.forEach((b, i) => odamQosh(LL(b.gps), i === 0 ? JONLI.markazdagiOdamlar : JONLI.odamlar, i === 0 ? 45 : 60));
+    let oldin = performance.now();
+    const kadr = (hozir) => {
+      const dt = Math.min(0.1, (hozir - oldin) / 1000); oldin = hozir;
+      if (!korinadi) { requestAnimationFrame(kadr); return; }
+      if (aylanish && !oynayapti) map.setBearing(map.getBearing() + dt * 2.4);
+      if (!kamHarakat) {
+        for (const m of mashinalar) {
+          m.d += m.yon * m.tezlik * dt;
+          if (m.d > m.yol.uzunlik) { m.d = m.yol.uzunlik; m.yon = -1; } else if (m.d < 0) { m.d = 0; m.yon = 1; }
+        }
+        for (const o of odamlar) {
+          if (o.kutish > 0) { o.kutish -= dt; continue; }
+          const dx = o.maqsad[0] - o.x; const dy = o.maqsad[1] - o.y; const masofa = Math.hypot(dx, dy);
+          if (masofa < 0.5) { o.maqsad = o.q(); o.kutish = tasodif() * 4; continue; }
+          o.x += (dx / masofa) * o.tezlik * dt; o.y += (dy / masofa) * o.tezlik * dt;
+        }
+        bulutlarniSur(dt);
+      }
+      // Kamera joyida tursa, xaritani qayta chizdirmasdan faqat ustki kanvaslar yangilanadi (~30 kadr/s).
+      // Kamera siljisa, ular xarita chizilganda ('render') shu kamera bilan chiziladi.
+      if (!kameraOzgardi() && hozir - oxirgiChizish > 32) ustQatlamlar();
+      requestAnimationFrame(kadr);
+    };
+    requestAnimationFrame(kadr);
+  }
+
+  /* ---------- Ustki kanvaslar: yer (mashina, odam, avtobus) va bulutlar ---------- */
+  const yerKanvas = document.createElement('canvas'); yerKanvas.className = 'bulut-qatlam';
+  const yk = yerKanvas.getContext('2d');
+  const bulutKanvas = document.createElement('canvas'); bulutKanvas.className = 'bulut-qatlam';
+  const bk = bulutKanvas.getContext('2d');
+  const ekran = { w: 0, h: 0 };
+  let oxirgiChizish = 0; const chizilgan = { lng: NaN, lat: NaN, z: NaN, b: NaN, p: NaN };
+  function kameraOzgardi() {
+    const c = map.getCenter();
+    return c.lng !== chizilgan.lng || c.lat !== chizilgan.lat || map.getZoom() !== chizilgan.z || map.getBearing() !== chizilgan.b || map.getPitch() !== chizilgan.p;
+  }
+  function kanvasOlchami(kanvas, g, dpr) {
+    if (kanvas.width !== Math.round(ekran.w * dpr) || kanvas.height !== Math.round(ekran.h * dpr)) { kanvas.width = Math.round(ekran.w * dpr); kanvas.height = Math.round(ekran.h * dpr); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, kanvas.width, kanvas.height);
+  }
+  function ustQatlamlar() {
+    if (!map) return;
+    const c = map.getCenter();
+    chizilgan.lng = c.lng; chizilgan.lat = c.lat; chizilgan.z = map.getZoom(); chizilgan.b = map.getBearing(); chizilgan.p = map.getPitch();
+    oxirgiChizish = performance.now();
+    if (!ekran.w) { const el = map.getContainer(); ekran.w = el.clientWidth; ekran.h = el.clientHeight; }
+    const tekis = yerProyeksiyasi(c, chizilgan.z);
+    yerniChiz(tekis);
+    bulutlarniChiz(tekis);
+  }
+
+  // Yer tekisligidan ekranga proyeksiya (gomografiya). Har chizishda markaz atrofidagi 4 nuqta
+  // map.project bilan o‘lchanadi; keyin yuzlab mashina va odam shu formula bilan tez joylashtiriladi.
+  // Termiz atrofi tekis: relyef farqi ekranda bir necha pikseldan oshmaydi.
+  const yerP = { h: null, lng0: 0, lat0: 0, kx: 1, ky: 1, g0: 1 };
+  function gomografiya(src, dst) {
+    const A = []; const b = [];
+    for (let i = 0; i < 4; i += 1) {
+      const [x, y] = src[i]; const [u, w] = dst[i];
+      A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+      A.push([0, 0, 0, x, y, 1, -w * x, -w * y]); b.push(w);
+    }
+    for (let c = 0; c < 8; c += 1) {
+      let p = c; for (let r = c + 1; r < 8; r += 1) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+      if (Math.abs(A[c][c]) < 1e-12) return null;
+      for (let r = c + 1; r < 8; r += 1) { const f = A[r][c] / A[c][c]; if (!f) continue; for (let k = c; k < 8; k += 1) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+    }
+    const h = new Array(8);
+    for (let r = 7; r >= 0; r -= 1) { let s = b[r]; for (let k = r + 1; k < 8; k += 1) s -= A[r][k] * h[k]; h[r] = s / A[r][r]; }
+    return h.every(Number.isFinite) ? h : null;
+  }
+  function yerProyeksiyasi(c, z) {
+    yerP.h = null;
+    if (z < 10.5) return false; // yer shari ko‘rinishida tekislik yaroqsiz
+    yerP.lng0 = c.lng; yerP.lat0 = c.lat; yerP.kx = 111320 * Math.cos(rad(c.lat)); yerP.ky = 110540;
+    const s = ((40075016 * Math.cos(rad(c.lat))) / (512 * 2 ** z)) * Math.min(ekran.w, ekran.h) * 0.3;
+    const src = [[-s, -s], [s, -s], [s, s], [-s, s]];
+    const dst = src.map(([x, y]) => { const q = map.project([c.lng + x / yerP.kx, c.lat + y / yerP.ky]); return [q.x, q.y]; });
+    if (!dst.every(([u, w]) => Number.isFinite(u) && Number.isFinite(w))) return false;
+    yerP.h = gomografiya(src, dst);
+    if (!yerP.h) return false;
+    if (!yerdan(0, 0)) { yerP.h = null; return false; }
+    yerP.g0 = Math.sqrt(Math.abs(nuqta.a * nuqta.d - nuqta.b * nuqta.c)) || 1; // markazda: piksel / metr
+    return true;
+  }
+  const nuqta = { u: 0, v: 0, w: 0, a: 0, b: 0, c: 0, d: 0 }; // ekrandagi joy va mahalliy Yakobian (piksel / metr)
+  function yerdan(x, y) {
+    const h = yerP.h; const w = h[6] * x + h[7] * y + 1;
+    if (w < 0.05) return false; // kameraning orqasida yoki ufqdan nari
+    const u = (h[0] * x + h[1] * y + h[2]) / w; const v = (h[3] * x + h[4] * y + h[5]) / w;
+    nuqta.u = u; nuqta.v = v; nuqta.w = w;
+    nuqta.a = (h[0] - u * h[6]) / w; nuqta.b = (h[1] - u * h[7]) / w; nuqta.c = (h[3] - v * h[6]) / w; nuqta.d = (h[4] - v * h[7]) / w;
+    return true;
+  }
+  const ekrandami = (chet) => nuqta.u > -chet && nuqta.u < ekran.w + chet && nuqta.v > -chet && nuqta.v < ekran.h + chet;
+  const oraliq = (z, jadval) => { // [[zoom, qiymat], ...] bo‘yicha chiziqli
+    if (z <= jadval[0][0]) return jadval[0][1];
+    for (let i = 1; i < jadval.length; i += 1) if (z <= jadval[i][0]) { const [z0, a] = jadval[i - 1]; const [z1, b] = jadval[i]; return a + ((b - a) * (z - z0)) / (z1 - z0); }
+    return jadval.at(-1)[1];
+  };
+  // Sprayt mahalliy koordinatalarda (metr) chiziladi: x — o‘ngga, y — orqaga.
+  function yergaJoyla(g, dpr, bearing, k) {
+    const fx = Math.sin(rad(bearing)); const fy = Math.cos(rad(bearing)); // oldinga (sharq, shimol)
+    const Fx = nuqta.a * fx + nuqta.b * fy; const Fy = nuqta.c * fx + nuqta.d * fy;
+    const Rx = nuqta.a * fy - nuqta.b * fx; const Ry = nuqta.c * fy - nuqta.d * fx; // o‘ngga = (cos, −sin)
+    g.setTransform(dpr * Rx * k, dpr * Ry * k, -dpr * Fx * k, -dpr * Fy * k, dpr * nuqta.u, dpr * nuqta.v);
+  }
+  function yerniChiz(tekis) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    kanvasOlchami(yerKanvas, yk, dpr);
+    if (!tekis) return;
+    const z = chizilgan.z; const { lng0, lat0, kx, ky } = yerP;
+    if (z >= 12) {
+      // Mashinalar haqiqiydan kattaroq: aks holda tepadan ko‘rinmaydi.
+      const k = Math.max(1, oraliq(z, [[12, 8], [15, 16.8], [17, 32], [19, 56]]) / (4.4 * yerP.g0));
+      for (const m of mashinalar) {
+        const n = yolNuqtasi(m.yol, m.d); const burchak = m.yon > 0 ? n.b : (n.b + 180) % 360;
+        const x = (n.p[0] - lng0) * kx + Math.cos(rad(burchak)) * 2.4; const y = (n.p[1] - lat0) * ky - Math.sin(rad(burchak)) * 2.4; // o‘ng tomondan
+        if (!yerdan(x, y) || !ekrandami(40)) continue;
+        yergaJoyla(yk, dpr, burchak, k);
+        yk.drawImage(m.rasm, -1.1, -2.2, 2.2, 4.4);
+      }
+    }
+    if (z >= 15) {
+      const radius = oraliq(z, [[15, 1.6], [17, 3.4], [19, 7.5]]);
+      yk.setTransform(dpr, 0, 0, dpr, 0, 0); yk.strokeStyle = 'rgba(0,0,0,.5)'; yk.lineWidth = 0.8;
+      let rang = '';
+      for (const o of odamlar) {
+        if (!yerdan((o.markaz[0] - lng0) * kx + o.x, (o.markaz[1] - lat0) * ky + o.y) || !ekrandami(10)) continue;
+        if (o.r !== rang) { if (rang) { yk.fill(); yk.stroke(); } rang = o.r; yk.fillStyle = rang; yk.beginPath(); }
+        const r = radius * Math.sqrt(Math.abs(nuqta.a * nuqta.d - nuqta.b * nuqta.c)) / yerP.g0;
+        yk.moveTo(nuqta.u + r, nuqta.v); yk.arc(nuqta.u, nuqta.v, r, 0, Math.PI * 2);
+      }
+      if (rang) { yk.fill(); yk.stroke(); }
+    }
+    if (avtobus && yerdan((avtobus.p[0] - lng0) * kx, (avtobus.p[1] - lat0) * ky)) {
+      // Mikroavtobus har qanday masshtabda ~46 px uzunlikda ko‘rinadi.
+      const k = 46 / (5.3 * (Math.sqrt(Math.abs(nuqta.a * nuqta.d - nuqta.b * nuqta.c)) || 1));
+      yergaJoyla(yk, dpr, avtobus.b, k);
+      yk.fillStyle = 'rgba(255, 207, 122, .3)'; yk.beginPath(); yk.ellipse(0, 0, 2.6, 3.6, 0, 0, Math.PI * 2); yk.fill();
+      yk.drawImage(avtobusRasmi, -1.45, -2.65, 2.9, 5.3);
+    }
+  }
+
+  /* ---------- Bulutlar va ularning soyasi ---------- */
+  function bulutSprayti(seed) {
+    const r = rng(seed); const c = document.createElement('canvas'); c.width = 256; c.height = 160; const g = c.getContext('2d');
+    const puflar = 16 + Math.floor(r() * 12);
+    for (let k = 0; k < puflar; k += 1) {
+      const x = 128 + (r() - 0.5) * 150; const y = 86 + (r() - 0.5) * 50 - Math.abs(x - 128) * 0.12; const rr = 18 + r() * 34;
+      const gr = g.createRadialGradient(x, y - rr * 0.25, rr * 0.1, x, y, rr);
+      gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.55, 'rgba(250,252,255,0.75)'); gr.addColorStop(1, 'rgba(240,244,250,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill();
+    }
+    g.globalCompositeOperation = 'source-atop';
+    const tag = g.createLinearGradient(0, 40, 0, 150); tag.addColorStop(0, 'rgba(255,255,255,0)'); tag.addColorStop(1, 'rgba(150,165,185,0.45)');
+    g.fillStyle = tag; g.fillRect(0, 0, 256, 160);
+    const s = document.createElement('canvas'); s.width = 256; s.height = 160; const sg = s.getContext('2d');
+    sg.filter = 'blur(9px)'; sg.drawImage(c, 0, 0); sg.filter = 'none';
+    sg.globalCompositeOperation = 'source-in'; sg.fillStyle = 'rgb(12,22,32)'; sg.fillRect(0, 0, 256, 160);
+    return { bulut: c, soya: s };
+  }
+  const spraytlar = Array.from({ length: 8 }, (_, k) => bulutSprayti(100 + k * 17));
+  const bulutlar = [];
+  for (let k = 0; k < 46; k += 1) bulutlar.push({ kichik: true, lng: 67.24 + (tasodif() - 0.5) * 1.0, lat: 37.27 + (tasodif() - 0.5) * 0.7, m: 650 + tasodif() * 1700, s: k % 8, o: 0.55 + tasodif() * 0.4 });
+  for (let k = 0; k < 70; k += 1) bulutlar.push({ kichik: false, lng: 55 + tasodif() * 28, lat: 30 + tasodif() * 18, m: 22000 + tasodif() * 60000, s: k % 8, o: 0.5 + tasodif() * 0.4 });
+  function bulutlarniSur(dt) {
+    const shamol = dt * 34; // m/s ko‘rinadigan shamol tezligi
+    for (const b of bulutlar) {
+      b.lng += (shamol * (b.kichik ? 1 : 25)) / (111320 * Math.cos(rad(b.lat)));
+      if (b.kichik && b.lng > 67.76) b.lng -= 1.04; if (!b.kichik && b.lng > 84) b.lng -= 29;
+    }
+  }
+  function bulutlarniChiz(tekis) {
+    kanvasOlchami(bulutKanvas, bk, 1); // bulutlar yumshoq — oddiy zichlik yetarli
+    if (!bulutlarYoq) return;
+    const z = chizilgan.z; const w = ekran.w; const h = ekran.h;
+    const kichikKorin = clamp((15.4 - z) / 1.8, 0, 1) * clamp((z - 9.2) / 1.4, 0, 1);
+    const kattaKorin = clamp((10.6 - z) / 2.2, 0, 1);
+    if (!kichikKorin && !kattaKorin) return;
+    const qiyalik = Math.sin(rad(chizilgan.p));
+    for (const b of bulutlar) {
+      const korin = b.kichik ? kichikKorin : kattaKorin;
+      if (!korin) continue;
+      let px; let py; let r;
+      if (tekis) {
+        if (!yerdan((b.lng - yerP.lng0) * yerP.kx, (b.lat - yerP.lat0) * yerP.ky)) continue;
+        px = nuqta.u; py = nuqta.v; r = b.m * Math.hypot(nuqta.a, nuqta.c); // sharqqa b.m metr
+      } else {
+        const p = map.project([b.lng, b.lat]);
+        const q = map.project([b.lng + b.m / (111320 * Math.cos(rad(b.lat))), b.lat]);
+        px = p.x; py = p.y; r = Math.hypot(q.x - p.x, q.y - p.y);
+      }
+      if (!Number.isFinite(r) || r < 2 || px < -r * 2 || px > w + r * 2 || py < -r * 2 || py > h + r * 2) continue;
+      const sp = spraytlar[b.s]; const kenglik = r * 2.2; const balandlik = kenglik * 0.62;
+      const kotar = r * (0.35 + qiyalik * 1.1);
+      bk.globalAlpha = korin * 0.26; bk.drawImage(sp.soya, px - kenglik / 2 + r * 0.3, py - balandlik / 2 + r * 0.25, kenglik, balandlik * (1 - qiyalik * 0.35));
+      bk.globalAlpha = korin * b.o; bk.drawImage(sp.bulut, px - kenglik / 2, py - balandlik / 2 - kotar, kenglik, balandlik);
+    }
+    bk.globalAlpha = 1;
+  }
+
+  /* ---------- Asboblar ---------- */
+  function aylanishniQoy(yoq) { aylanish = yoq && !kamHarakat; $('#bAylan').setAttribute('aria-pressed', String(aylanish)); }
+  $('#bAylan').addEventListener('click', () => { foydalanuvchi = true; aylanishniQoy(!aylanish); });
+  $('#b3d').addEventListener('click', () => {
+    const uch3 = $('#b3d').getAttribute('aria-pressed') !== 'true';
+    $('#b3d').setAttribute('aria-pressed', String(uch3));
+    map.setTerrain(uch3 ? { source: 'dem', exaggeration: JONLI.relyefKuchi } : null);
+    map.easeTo({ pitch: uch3 ? 60 : 0, duration: 900 });
+  });
+  $('#bBulut').addEventListener('click', () => { bulutlarYoq = !bulutlarYoq; $('#bBulut').setAttribute('aria-pressed', String(bulutlarYoq)); });
+  $('#bYozuv').addEventListener('click', () => {
+    const yoq = $('#bYozuv').getAttribute('aria-pressed') !== 'true';
+    $('#bYozuv').setAttribute('aria-pressed', String(yoq));
+    map.setLayoutProperty('yozuv', 'visibility', yoq ? 'visible' : 'none');
+  });
+  $('#bEkran').addEventListener('click', () => {
+    if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
+    if (document.documentElement.requestFullscreen && document.fullscreenEnabled) document.documentElement.requestFullscreen().catch(() => {});
+    else window.open(location.pathname + location.search.replace(/([?&])embed=1&?/, '$1').replace(/[?&]$/, ''), '_blank', 'noopener');
+  });
+  document.querySelectorAll('[data-til]').forEach((b) => b.addEventListener('click', () => { lang = Number(b.dataset.til); matnlar(); }));
+  $('#boshlash').addEventListener('click', () => {
+    if (oynayapti) { toxtat(); return; }
+    sayohat(joriy >= 0 && joriy < bekatlar.length - 1 ? joriy : -1);
+  });
+  $('#toxtashlar').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bekat]'); if (!b) return;
+    foydalanuvchi = true; toxtat(); aylanishniQoy(false); bekatgaBor(Number(b.dataset.bekat));
+  });
+  $('#hManba').addEventListener('click', () => {
+    const d = $('#manbalar');
+    d.querySelector('h2').textContent = t('Suratlar va xarita manbalari', 'Photo and map credits');
+    d.querySelector('ul').innerHTML = [
+      ...RASM_MANBALARI.map(([fayl, muallif, litsenziya, havola]) => `<li><a href="${esc(havola)}" target="_blank" rel="noopener">${esc(fayl.replace('images/', ''))}</a> — ${esc(muallif)}, ${esc(litsenziya)} (Wikimedia Commons)</li>`),
+      `<li>${t('Sun’iy yo‘ldosh tasviri', 'Satellite imagery')}: Esri, Maxar, Earthstar Geographics</li>`,
+      `<li>${t('Relyef', 'Terrain')}: Mapzen Terrain Tiles (AWS Open Data)</li>`,
+      `<li>${t('Yo‘llar', 'Roads')}: © OpenStreetMap ${t('hissachilari', 'contributors')}, OSRM</li>`,
+      `<li>${t('Bulutlar, mashinalar va odamlar — badiiy animatsiya, real vaqt ma’lumoti emas.', 'Clouds, cars and people are an artistic animation, not real-time data.')}</li>`,
+    ].join('');
+    d.querySelector('button').textContent = t('Yopish', 'Close');
+    d.showModal();
+  });
+  $('#manbalar button').addEventListener('click', () => $('#manbalar').close());
+
+  // Iframe ichida bo‘lsa, kirish parvozi foydalanuvchi xaritani ko‘rganda boshlanadi
+  function korinsaBoshla(fn) {
+    if (!embed || !('IntersectionObserver' in window)) { fn(); return; }
+    let boshlandi = false;
+    const io = new IntersectionObserver((yozuvlar) => {
+      if (!boshlandi && yozuvlar.some((y) => y.isIntersecting)) { boshlandi = true; io.disconnect(); fn(); }
+    }, { threshold: 0.35 });
+    io.observe(document.body);
+  }
+
+  /* ---------- Ishga tushirish ---------- */
+  matnlar();
+  if (!window.maplibregl) { xatoKorsat(t('Xarita kutubxonasi yuklanmadi', 'The map library did not load'), t('Internet aloqasini tekshirib, sahifani yangilang.', 'Check your connection and reload the page.')); return; }
+  if (!webglBor()) { xatoKorsat(t('3D xarita bu qurilmada ishlamaydi', '3D map is not supported on this device'), t('Brauzeringiz WebGL’ni qo‘llab-quvvatlamaydi. Sayohat dasturi turpaket sahifasida.', 'Your browser does not support WebGL. The itinerary is on the tour page.')); return; }
+  try { xaritaniYarat(); } catch (e) { xatoKorsat(t('3D xarita ochilmadi', 'The 3D map could not start'), String(e?.message || e)); return; }
+  map.getCanvas().after(yerKanvas, bulutKanvas);
+  const olchamniYangila = () => { const el = map.getContainer(); ekran.w = el.clientWidth; ekran.h = el.clientHeight; };
+  olchamniYangila();
+  if ('ResizeObserver' in window) new ResizeObserver(olchamniYangila).observe(map.getContainer()); else addEventListener('resize', olchamniYangila);
+  if (!bulutlarYoq) $('#bBulut').setAttribute('aria-pressed', 'false');
 })();
 </script>
-
-<!--
-=======================================================================
-KOORDINATALAR VA MANBALARI
-Obidalar koordinatalari ochiq manbalardan olingan (har birining yonida manba
-ko‘rsatilgan) va jonli 3D xarita (jonli.html) bilan bir xil. O‘zgartirsangiz,
-ikkala faylda ham yangilang.
-
-  1. Termiz ota (Al-Hakim at-Termiziy maqbarasi) — [37.265928, 67.189219]
-  2. Sulton Saodat majmuasi                       — [37.263113, 67.309398]
-  3. Qirqqiz qal’asi                               — [37.266542, 67.290081]
-  4. Fayoztepa                                     — [37.28622, 67.18796]
-  5. Qoratepa                                      — [37.278442, 67.182671]
-  6. Zurmala minorasi                              — [37.263947, 67.2323]
-  +  Boshlanish nuqtasi (BOSHLANISH)               — [37.2242, 67.2783]
-     — taxminiy shahar markazi; o‘rniga mehmonxonangiz koordinatasini qo‘ying.
-
-Shuningdek tekshiring: ish vaqtlari, kirish narxlari va Qoratepa uchun
-ruxsatnoma tartibi (ular ham taxminiy yozilgan).
-
-KERAKLI RASM FAYLLARI (index.html yonidagi images/ papkasiga):
-  images/termiz-ota-1.jpg     images/termiz-ota-2.jpg     images/termiz-ota-3.jpg
-  images/sulton-saodat-1.jpg  images/sulton-saodat-2.jpg  images/sulton-saodat-3.jpg
-  images/qirqqiz-1.jpg        images/qirqqiz-2.jpg        images/qirqqiz-3.jpg
-  images/fayoztepa-1.jpg      images/fayoztepa-2.jpg      images/fayoztepa-3.jpg
-  images/qoratepa-1.jpg       images/qoratepa-2.jpg       images/qoratepa-3.jpg
-  images/zurmala-1.jpg        images/zurmala-2.jpg        images/zurmala-3.jpg
-  -1 rasmi muqova va xaritadagi dumaloq belgi uchun ishlatiladi.
-  Tavsiya: gorizontal (16:10), kengligi 1200 px, hajmi 120 KB gacha (saytga
-  qo‘yilganda rasmlar Worker ichiga joylanadi, u esa hajm bilan cheklangan).
-=======================================================================
--->
 </body>
 </html>

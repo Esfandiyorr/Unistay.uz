@@ -66,18 +66,16 @@ function assetResponse(request, pathname) {
   });
 }
 
-// The interactive Termez maps are standalone pages in termiz-xarita/. They load map libraries,
-// Google Fonts, map tiles and terrain from public hosts, so they get their own, wider policy.
-//   /termiz-xarita/            — 6-route planner (Leaflet)
-//   /termiz-xarita/?tour=jonli — live 3D map of the one-day tour (MapLibre GL, WebGL)
+// The live 3D map of the one-day Termez tour is a standalone page (termiz-xarita/index.html,
+// MapLibre GL + WebGL). It loads the map library, Google Fonts, satellite imagery, terrain and
+// roads from public hosts, so it gets its own, wider policy.
 const MAP_PAGE = '/termiz-xarita/index.html';
-const MAP_PAGES = { jonli: '/termiz-xarita/jonli.html' };
 const MAP_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://unpkg.com",
   "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com",
   'font-src https://fonts.gstatic.com',
-  "img-src 'self' data: blob: https://unpkg.com https://tile.openstreetmap.org https://*.basemaps.cartocdn.com https://server.arcgisonline.com",
+  "img-src 'self' data: blob: https://server.arcgisonline.com",
   // MapLibre fetches imagery and terrain tiles from a web worker it starts from a blob: URL.
   "connect-src 'self' https://router.project-osrm.org https://server.arcgisonline.com https://s3.amazonaws.com",
   'worker-src blob:',
@@ -93,12 +91,12 @@ function termezMap(request, url, path) {
   if (path !== '/termiz-xarita' && path !== MAP_PAGE) return notFound();
   // Relative photo paths (images/...) need the trailing slash.
   if (url.pathname !== '/termiz-xarita/') return reply(null, 301, { Location: `/termiz-xarita/${url.search}` });
-  const page = assets[MAP_PAGES[url.searchParams.get('tour')] || MAP_PAGE];
+  const page = assets[MAP_PAGE];
   if (!page) return notFound();
   return reply(page.text, 200, {
     'Content-Type': page.type,
     'Cache-Control': 'public, max-age=300',
-    // OpenStreetMap tile servers require a Referer header.
+    // Map, terrain and road servers see only the site origin.
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Content-Security-Policy': MAP_POLICY,
   });
