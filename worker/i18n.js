@@ -1,5 +1,8 @@
 const messages = {
   "en": {
+    "Jonli 3D xarita": "Live 3D map",
+    "2D xarita va to‘liq reja": "2D map and full itinerary",
+    "Termizni tepadan, sun’iy yo‘ldosh ko‘rinishida tomosha qiling. «Sayohatni boshlash» tugmasini bosing: mikroavtobus mehmonxonadan yo‘lga chiqadi va har bir obidada to‘xtaydi.": "See Termez from above in satellite view. Press “Start the tour”: the minibus leaves the hotel and stops at each site.",
     "Termiz interaktiv xaritasi": "Interactive map of Termez",
     "6 ta tarixiy joy, yo‘l chizig‘i va soatma-soat sayohat rejasi bitta xaritada.": "6 historic sites, the route and an hour-by-hour plan on one map.",
     "Xaritani ochish": "Open the map",
@@ -150,6 +153,9 @@ const messages = {
     "Bir ozdan so‘ng qayta urinib ko‘ring.": "Try again in a moment."
   },
   "de": {
+    "Jonli 3D xarita": "Live-3D-Karte",
+    "2D xarita va to‘liq reja": "2D-Karte und vollständiger Plan",
+    "Termizni tepadan, sun’iy yo‘ldosh ko‘rinishida tomosha qiling. «Sayohatni boshlash» tugmasini bosing: mikroavtobus mehmonxonadan yo‘lga chiqadi va har bir obidada to‘xtaydi.": "Termiz von oben im Satellitenbild (Karte auf Englisch). Klicken Sie auf „Start the tour“: Der Kleinbus fährt vom Hotel ab und hält an jeder Sehenswürdigkeit.",
     "Termiz interaktiv xaritasi": "Interaktive Karte von Termiz",
     "6 ta tarixiy joy, yo‘l chizig‘i va soatma-soat sayohat rejasi bitta xaritada.": "6 historische Orte, die Route und ein Stundenplan auf einer Karte.",
     "Xaritani ochish": "Karte öffnen",
@@ -296,6 +302,9 @@ const messages = {
     "Bir ozdan so‘ng qayta urinib ko‘ring.": "Versuchen Sie es gleich noch einmal."
   },
   "ru": {
+    "Jonli 3D xarita": "Живая 3D-карта",
+    "2D xarita va to‘liq reja": "2D-карта и полный план",
+    "Termizni tepadan, sun’iy yo‘ldosh ko‘rinishida tomosha qiling. «Sayohatni boshlash» tugmasini bosing: mikroavtobus mehmonxonadan yo‘lga chiqadi va har bir obidada to‘xtaydi.": "Посмотрите на Термез сверху со спутника. Нажмите «Start the tour»: микроавтобус выезжает из отеля и останавливается у каждого памятника.",
     "Termiz interaktiv xaritasi": "Интерактивная карта Термеза",
     "6 ta tarixiy joy, yo‘l chizig‘i va soatma-soat sayohat rejasi bitta xaritada.": "6 исторических мест, маршрут и почасовой план на одной карте.",
     "Xaritani ochish": "Открыть карту",

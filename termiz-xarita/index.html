@@ -24,7 +24,7 @@ const YONALISHLAR = [
     turi: { uz: 'Ziyoratgoh', en: 'Pilgrimage site' },
     davr: { uz: 'IX–XV asrlar', en: '9th–15th centuries' },
     ziyoratgoh: true,
-    koordinata: [37.2742, 67.1858], // TEKSHIRING
+    koordinata: [37.265928, 67.189219], // islamicarchitecturalheritage.com (al-hakim-at-termizi-mausoleum)
     tashrifDaqiqa: 75,
     narx: null, // masalan: 250000 yoki { uz: '250 000 so‘m', en: '250,000 UZS' }; null = "so‘rov bo‘yicha"
     bron: '/turlar/termiz-ziyorat',
@@ -54,7 +54,7 @@ const YONALISHLAR = [
     turi: { uz: 'Ziyoratgoh · me’moriy majmua', en: 'Shrine · architectural ensemble' },
     davr: { uz: 'X–XVII asrlar', en: '10th–17th centuries' },
     ziyoratgoh: true,
-    koordinata: [37.2717, 67.3092], // TEKSHIRING
+    koordinata: [37.263113, 67.309398], // muslimaxis.com (sultan-saodattirmiz)
     tashrifDaqiqa: 60,
     narx: null,
     bron: '/turlar/termiz',
@@ -83,7 +83,7 @@ const YONALISHLAR = [
     qisqaNom: { uz: 'Qirqqiz', en: 'Kyrk Kyz' },
     turi: { uz: 'Arxeologik yodgorlik', en: 'Archaeological monument' },
     davr: { uz: 'IX–X asrlar', en: '9th–10th centuries' },
-    koordinata: [37.2615, 67.3220], // TEKSHIRING
+    koordinata: [37.266542, 67.290081], // islamicarchitecturalheritage.com (kirk-kiz-fortress)
     tashrifDaqiqa: 45,
     narx: null,
     bron: '/turlar/kampirtepa-qirq-qiz',
@@ -112,7 +112,7 @@ const YONALISHLAR = [
     qisqaNom: { uz: 'Fayoztepa', en: 'Fayaz Tepe' },
     turi: { uz: 'Buddaviylik monastiri', en: 'Buddhist monastery' },
     davr: { uz: 'I–III asrlar', en: '1st–3rd centuries' },
-    koordinata: [37.2878, 67.1972], // TEKSHIRING
+    koordinata: [37.28622, 67.18796], // mapcarta.com/W244130562 (OpenStreetMap)
     tashrifDaqiqa: 60,
     narx: null,
     bron: '/turlar/termiz-buddaviy-meros',
@@ -141,7 +141,7 @@ const YONALISHLAR = [
     qisqaNom: { uz: 'Qoratepa', en: 'Kara Tepe' },
     turi: { uz: 'Buddaviylik g‘or ibodatxonasi', en: 'Buddhist cave temple' },
     davr: { uz: 'I–IV asrlar', en: '1st–4th centuries' },
-    koordinata: [37.2850, 67.1820], // TEKSHIRING
+    koordinata: [37.278442, 67.182671], // vici.org/vici/22559
     tashrifDaqiqa: 60,
     narx: null,
     tavsif: {
@@ -169,7 +169,7 @@ const YONALISHLAR = [
     qisqaNom: { uz: 'Zurmala', en: 'Zurmala' },
     turi: { uz: 'Buddaviylik stupasi', en: 'Buddhist stupa' },
     davr: { uz: 'I–II asrlar', en: '1st–2nd centuries' },
-    koordinata: [37.2570, 67.2320], // TEKSHIRING
+    koordinata: [37.263947, 67.2323], // vici.org/vici/22774
     tashrifDaqiqa: 30,
     narx: null,
     tavsif: {
@@ -1178,20 +1178,19 @@ body.is-embed .topbar { display: none; }
 
 <!--
 =======================================================================
-TEKSHIRILISHI KERAK BO‘LGAN KOORDINATALAR
-Quyidagi koordinatalar xotiradan olingan va taxminiy (bir necha yuz metrdan
-1–2 km gacha xato bo‘lishi mumkin). Google Maps’da joyni toping, ustiga o‘ng
-tugmani bosing, chiqqan "37.xxxx, 67.xxxx" sonlarini nusxalab, yuqoridagi
-YONALISHLAR massividagi `koordinata` qatoriga qo‘ying.
+KOORDINATALAR VA MANBALARI
+Obidalar koordinatalari ochiq manbalardan olingan (har birining yonida manba
+ko‘rsatilgan) va jonli 3D xarita (jonli.html) bilan bir xil. O‘zgartirsangiz,
+ikkala faylda ham yangilang.
 
-  1. Termiz ota (Al-Hakim at-Termiziy maqbarasi) — [37.2742, 67.1858]
-  2. Sulton Saodat majmuasi                       — [37.2717, 67.3092]
-  3. Qirqqiz qal’asi                               — [37.2615, 67.3220]
-  4. Fayoztepa                                     — [37.2878, 67.1972]
-  5. Qoratepa                                      — [37.2850, 67.1820]
-  6. Zurmala minorasi                              — [37.2570, 67.2320]
+  1. Termiz ota (Al-Hakim at-Termiziy maqbarasi) — [37.265928, 67.189219]
+  2. Sulton Saodat majmuasi                       — [37.263113, 67.309398]
+  3. Qirqqiz qal’asi                               — [37.266542, 67.290081]
+  4. Fayoztepa                                     — [37.28622, 67.18796]
+  5. Qoratepa                                      — [37.278442, 67.182671]
+  6. Zurmala minorasi                              — [37.263947, 67.2323]
   +  Boshlanish nuqtasi (BOSHLANISH)               — [37.2242, 67.2783]
-     — o‘rniga mehmonxonangiz koordinatasini qo‘ying.
+     — taxminiy shahar markazi; o‘rniga mehmonxonangiz koordinatasini qo‘ying.
 
 Shuningdek tekshiring: ish vaqtlari, kirish narxlari va Qoratepa uchun
 ruxsatnoma tartibi (ular ham taxminiy yozilgan).

@@ -1,4 +1,5 @@
 import { surxondaryoTours } from './surxondaryo-tours.js';
+import { previousTermezItinerary, termezLiveTour } from './termez-tour.js';
 
 export const sampleTours = [
   {
@@ -39,27 +40,46 @@ export const sampleTours = [
 ];
 
 const expansionKey = 'catalog_surxondaryo_expanded';
+// The six-site Termez tour with the live 3D map. It is added once, so it stays deleted or
+// edited if the admin changes it later.
+const termezKey = 'catalog_termiz_live';
 
 export async function ensureCatalog(db) {
-  const { results } = await db.prepare("SELECT key FROM site_settings WHERE key IN ('catalog_seeded', ?)").bind(expansionKey).all();
-  if (results.some(({ key }) => key === expansionKey)) return;
-  const originalTours = results.some(({ key }) => key === 'catalog_seeded') ? [] : sampleTours;
-  const additionalTours = surxondaryoTours.map((tour, index) => ({
-    ...tour, category: 'domestic', sortOrder: sampleTours.length + index + 1,
-  }));
+  const { results } = await db.prepare("SELECT key FROM site_settings WHERE key IN ('catalog_seeded', ?, ?)")
+    .bind(expansionKey, termezKey).all();
+  const done = new Set(results.map(({ key }) => key));
+  if (done.has(expansionKey) && done.has(termezKey)) return;
+  const tours = [];
+  if (!done.has(expansionKey)) {
+    if (!done.has('catalog_seeded')) tours.push(...sampleTours.map((tour, index) => ({ ...tour, sortOrder: index + 1 })));
+    tours.push(...surxondaryoTours.map((tour, index) => ({
+      ...tour, category: 'domestic', sortOrder: sampleTours.length + index + 1,
+    })));
+  }
+  if (!done.has(termezKey)) tours.push(termezLiveTour);
   const createdAt = new Date().toISOString();
-  const inserts = [...originalTours, ...additionalTours].map((tour, index) => db.prepare(`
+  const inserts = tours.map((tour) => db.prepare(`
     INSERT INTO tours
       (id, title, category, location, days, price, summary, itinerary, included, image, sample, published, sort_order, created_at, translations)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?)
     ON CONFLICT(id) DO NOTHING
   `).bind(
     tour.id, tour.title, tour.category, tour.location, tour.days, tour.price, tour.summary,
-    tour.itinerary, tour.included, tour.image, tour.sortOrder ?? index + 1, createdAt,
+    tour.itinerary, tour.included, tour.image, tour.sortOrder, createdAt,
     tour.translations ? JSON.stringify(tour.translations) : null,
   ));
+  // A row added by the first version of migration 0004 and never edited gets the current text.
+  const refresh = done.has(termezKey) ? [] : [db.prepare(`
+    UPDATE tours SET summary = ?, itinerary = ?, included = ?, translations = ?
+    WHERE id = ? AND itinerary = ?
+  `).bind(
+    termezLiveTour.summary, termezLiveTour.itinerary, termezLiveTour.included,
+    JSON.stringify(termezLiveTour.translations), termezLiveTour.id, previousTermezItinerary,
+  )];
   await db.batch([
+    ...refresh,
     ...inserts,
-    db.prepare("INSERT INTO site_settings (key, value) VALUES ('catalog_seeded', '1'), (?, '1') ON CONFLICT(key) DO NOTHING").bind(expansionKey),
+    db.prepare("INSERT INTO site_settings (key, value) VALUES ('catalog_seeded', '1'), (?, '1'), (?, '1') ON CONFLICT(key) DO NOTHING")
+      .bind(expansionKey, termezKey),
   ]);
 }

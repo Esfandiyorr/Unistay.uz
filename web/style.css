@@ -511,3 +511,15 @@ html:is([lang='de'], [lang='en']) .hero h1 { font-size: clamp(3rem, 6.4vw, 6rem)
   .map-banner--compact .map-banner-cta { margin-left: auto; }
   .tour-map-frame { height: 640px; }
 }
+/* Live 3D map (termiz-xarita/jonli.html) on the Termez tour */
+.live-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 0 0 #ff4d4db3; animation: live-pulse 1.6s infinite; }
+@keyframes live-pulse { 70% { box-shadow: 0 0 0 8px #ff4d4d00; } 100% { box-shadow: 0 0 0 0 #ff4d4d00; } }
+.tour-map--live .tour-map-head h2 { display: inline-flex; align-items: center; gap: 12px; }
+.tour-map-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tour-map-frame--live { height: clamp(560px, 82vh, 820px); background: #06090d; border-color: #0e161e; }
+.card-image { position: relative; }
+.card-live { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 999px; background: #0e161ed9; color: white; font-size: .76rem; font-weight: 750; letter-spacing: .02em; backdrop-filter: blur(6px); }
+@media (max-width: 680px) {
+  .tour-map-frame--live { height: min(680px, calc(100svh - 90px)); }
+}
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }

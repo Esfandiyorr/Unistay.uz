@@ -81,8 +81,8 @@ export function layout(title, body, { description, admin = false, language = 'uz
   <meta name="description" content="${escapeHtml(description || t('Unistay — Surxondaryo va xorij bo‘ylab turpaketlar va bronlash xizmati.'))}">
   <title>${escapeHtml(title)}</title>
   <link rel="icon" href="/assets/unistay.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/style.css?v=xarita">
-  <script src="/assets/site.js?v=xarita" defer></script>
+  <link rel="stylesheet" href="/assets/style.css?v=jonli">
+  <script src="/assets/site.js?v=jonli" defer></script>
 </head>
 <body>
   <a href="#asosiy" class="skip-link">${t('Asosiy mazmunga o‘tish')}</a>
@@ -125,9 +125,11 @@ export function layout(title, body, { description, admin = false, language = 'uz
 </html>`;
 }
 
-// Tours that have a place on the interactive Termez map (termiz-xarita/index.html).
+// Tours that have a place on the interactive Termez maps (termiz-xarita/).
+// live: the tour page embeds the live 3D map (jonli.html); embed: the 2D map in an iframe;
+// otherwise a link to one route on the 2D map.
 const tourMaps = {
-  'termiz-6-yonalish': { route: 'barchasi', embed: true },
+  'termiz-6-yonalish': { live: true, embed: true, route: 'barchasi' },
   'termiz-ziyorat': { route: 'yonalish/termiz-ota' },
   termiz: { route: 'yonalish/sulton-saodat' },
   'termiz-buddaviy-meros': { route: 'yonalish/fayoztepa' },
@@ -140,6 +142,28 @@ function mapHref(route, language, embed = false) {
   if (embed) query.set('embed', '1');
   const search = query.toString();
   return `/termiz-xarita/${search ? `?${search}` : ''}#${route}`;
+}
+
+function liveMapHref(language, embed = false) {
+  const query = new URLSearchParams({ tour: 'jonli' });
+  if (language !== 'uz') query.set('lang', language);
+  if (embed) query.set('embed', '1');
+  return `/termiz-xarita/?${query}`;
+}
+
+function liveMapBlock(map, language) {
+  const t = (text) => translate(language, text);
+  return `<section class="tour-map tour-map--live" aria-labelledby="tour-map-title">
+      <div class="tour-map-head">
+        <h2 id="tour-map-title"><span class="live-dot" aria-hidden="true"></span>${t('Jonli 3D xarita')}</h2>
+        <div class="tour-map-actions">
+          <a class="button button--outline" href="${escapeHtml(mapHref(map.route, language))}" target="_blank" rel="noopener">${t('2D xarita va to‘liq reja')}</a>
+          <a class="button button--outline" href="${escapeHtml(liveMapHref(language))}" target="_blank" rel="noopener">${t('To‘liq ekranda ochish')} ${icon('arrow')}</a>
+        </div>
+      </div>
+      <p class="category-copy">${t('Termizni tepadan, sun’iy yo‘ldosh ko‘rinishida tomosha qiling. «Sayohatni boshlash» tugmasini bosing: mikroavtobus mehmonxonadan yo‘lga chiqadi va har bir obidada to‘xtaydi.')}</p>
+      <iframe class="tour-map-frame tour-map-frame--live" src="${escapeHtml(liveMapHref(language, true))}" title="${t('Jonli 3D xarita')}" loading="lazy" allow="fullscreen"></iframe>
+    </section>`;
 }
 
 function mapBanner(language) {
@@ -158,6 +182,7 @@ function tourMapBlock(tour, language) {
   const map = tourMaps[tour.id];
   if (!map) return '';
   const t = (text) => translate(language, text);
+  if (map.live) return liveMapBlock(map, language);
   if (map.embed) {
     return `<section class="tour-map" aria-labelledby="tour-map-title">
       <div class="tour-map-head">
@@ -182,6 +207,7 @@ function tourCard(tour, language) {
   return `<a class="tour-card" href="${localizedPath(`/turlar/${tour.id}`, language)}">
     <div class="card-image">
       <img src="${escapeHtml(tour.image)}" alt="" width="640" height="434" loading="lazy">
+      ${tourMaps[tour.id]?.live ? `<span class="card-live"><span class="live-dot" aria-hidden="true"></span>${t('Jonli 3D xarita')}</span>` : ''}
     </div>
     <div class="card-body">
       <div class="card-meta">

@@ -1,5 +1,10 @@
 # Termiz xaritasi rasmlari
 
+Hozir papkada Wikimedia Commons’dan olingan CC litsenziyali `.webp` suratlar bor
+(`termiz-ota-1.webp`, `qoratepa-3.webp` va h.k.). Ular jonli 3D xaritada (`../jonli.html`)
+ishlatiladi; muallif va litsenziyalar o‘sha fayldagi `RASM_MANBALARI` ro‘yxatida.
+2D xarita (`../index.html`) hali quyidagi `.jpg` nomlarni kutadi.
+
 Shu papkaga quyidagi nomlar bilan rasm qo‘ying (har bir joy uchun 3 tadan).
 `-1` rasmi kartochka muqovasi va xaritadagi dumaloq belgi uchun ishlatiladi.
 
