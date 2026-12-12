@@ -511,3 +511,11 @@ html:is([lang='de'], [lang='en']) .hero h1 { font-size: clamp(3rem, 6.4vw, 6rem)
   .map-banner--compact .map-banner-cta { margin-left: auto; }
   .tour-map-frame { height: 640px; }
 }
+
+.main-nav {gap:clamp(14px,1.65vw,28px);flex-wrap:wrap}
+@media(min-width:911px) and (max-width:1200px){
+  .header-inner{grid-template-columns:1fr auto;gap:0 10px;padding-top:10px}
+  .main-nav{grid-area:2/1/3/3}
+  .header-tools{grid-area:1/2}
+}
+@media(max-width:910px){.main-nav{gap:0 16px}}

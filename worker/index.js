@@ -402,6 +402,15 @@ async function handle(request, env, ctx) {
 
   if (method !== 'POST' && path.startsWith('/assets/')) return assetResponse(request, path);
   if (method !== 'POST' && path.startsWith('/media/')) return mediaResponse(request, env, path);
+  if (method !== 'POST' && path === '/termiz-xaritasi') {
+    const title = language === 'uz' ? 'Termiz xaritasi' : 'Termez map';
+    const city = assets['/termiz-xarita/terdu.html'].text.replace(/<title>[^<]*<\/title>/, `<title>${title} — Unistay</title>`);
+    return reply(city, 200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Content-Security-Policy': MAP_POLICY,
+    });
+  }
   if (method !== 'POST' && (path === '/termiz-xarita' || path.startsWith('/termiz-xarita/'))) return termezMap(request, url, path);
 
   if (method === 'POST') {

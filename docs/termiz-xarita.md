@@ -38,3 +38,11 @@ Ichki turizm banneri hamda Qadimiy Termiz va termiz-6-yonalish sahifalaridagi xa
 `/termiz-xarita/?tour=terdu` orqali `termiz-xarita/terdu.html` faylini ochadi.
 `tour`, `start` va `places` birinchi skriptda. Saytning nemischa sahifasida inglizcha xarita ochiladi.
 Boshqa turpaketlarning alohida manzil havolalari avvalgi xaritada qoladi.
+
+## Termiz shahar xaritasi
+
+`/termiz-xaritasi` sahifasi turpaketdagi atlas va suratlarni ishlatadi.
+`web/city.js` faylida joylar, guruhlar, manbalar va tasviriy animatsiya bor.
+Xarita ma’lumotlari © OpenStreetMap ishtirokchilari (ODbL), Geofabrik Uzbekistan
+va OpenFreeMap. Belgilar majmua ichidagi ayrim qismlarni ham ko‘rsatadi.
+Transport harakati sun’iy. Foydalanuvchi joylashuvi olinmaydi.

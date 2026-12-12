@@ -81,7 +81,7 @@ export function layout(title, body, { description, admin = false, language = 'uz
   <meta name="description" content="${escapeHtml(description || t('Unistay — Surxondaryo va xorij bo‘ylab turpaketlar va bronlash xizmati.'))}">
   <title>${escapeHtml(title)}</title>
   <link rel="icon" href="/assets/unistay.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/style.css?v=xarita">
+  <link rel="stylesheet" href="/assets/style.css?v=city1">
   <script src="/assets/site.js?v=xarita" defer></script>
 </head>
 <body>
@@ -92,6 +92,7 @@ export function layout(title, body, { description, admin = false, language = 'uz
       <nav aria-label="${t('Asosiy menyu')}" class="main-nav">
         <a href="${href('/#turpaketlar')}">${t('Turpaketlar')}</a>
         <a href="${href('/joylar')}" ${current === '/joylar' ? 'aria-current="page"' : ''}>${t('Turistik joylar')}</a>
+        <a href="${href('/termiz-xaritasi')}">${({en:'Termez map',de:'Stadtplan',ru:'Карта Термеза'})[language] || 'Termiz xaritasi'}</a>
         <a href="${href('/#bronlash')}">${t('Bronlash tartibi')}</a>
         <a href="${href('/#aloqa')}">${t('Aloqa')}</a>
       </nav>
@@ -348,6 +349,7 @@ export function placesCatalog(language) {
           <h1>${title}</h1>
           <p>${description}</p>
           <div class="place-links">
+            <a class="button button--primary" href="${escapeHtml(localizedPath('/termiz-xaritasi',language))}">${icon('map')} ${({en:'Termez map',de:'Stadtplan',ru:'Карта Термеза'})[language] || 'Termiz xaritasi'}</a>
             ${placeGroups.map((group) => `<a class="button button--outline" href="#${group.id}">${t(group.title)} ${icon('down')}</a>`).join('')}
           </div>
         </div>
