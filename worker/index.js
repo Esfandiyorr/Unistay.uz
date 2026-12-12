@@ -87,7 +87,7 @@ function termezMap(request, url, path) {
   if (path !== '/termiz-xarita' && path !== MAP_PAGE) return notFound();
   // Relative photo paths (images/...) need the trailing slash.
   if (url.pathname !== '/termiz-xarita/') return reply(null, 301, { Location: `/termiz-xarita/${url.search}` });
-  const page = assets[MAP_PAGE];
+  const page = assets[url.searchParams.get('tour') === 'terdu' ? '/termiz-xarita/terdu.html' : MAP_PAGE];
   if (!page) return notFound();
   return reply(page.text, 200, {
     'Content-Type': page.type,

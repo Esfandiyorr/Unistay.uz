@@ -129,7 +129,7 @@ export function layout(title, body, { description, admin = false, language = 'uz
 const tourMaps = {
   'termiz-6-yonalish': { route: 'barchasi', embed: true },
   'termiz-ziyorat': { route: 'yonalish/termiz-ota' },
-  termiz: { route: 'yonalish/sulton-saodat' },
+  termiz: { route: 'barchasi', embed: true },
   'termiz-buddaviy-meros': { route: 'yonalish/fayoztepa' },
   'kampirtepa-qirq-qiz': { route: 'yonalish/qirqqiz' },
 };
@@ -138,6 +138,7 @@ function mapHref(route, language, embed = false) {
   const query = new URLSearchParams();
   if (language !== 'uz') query.set('lang', language);
   if (embed) query.set('embed', '1');
+  if (route === 'barchasi') query.set('tour', 'terdu');
   const search = query.toString();
   return `/termiz-xarita/${search ? `?${search}` : ''}#${route}`;
 }
@@ -147,7 +148,7 @@ function mapBanner(language) {
   return `<a class="map-banner" href="${escapeHtml(mapHref('barchasi', language))}">
     <span class="map-banner-icon">${icon('map')}</span>
     <span class="map-banner-text">
-      <strong>${t('Termiz interaktiv xaritasi')}</strong>
+      <strong>${t('Termiz interaktiv xaritasi')} · ${language === 'uz' ? 'TerDU' : 'TerSU'}</strong>
       <span>${t('6 ta tarixiy joy, yo‘l chizig‘i va soatma-soat sayohat rejasi bitta xaritada.')}</span>
     </span>
     <span class="map-banner-cta">${t('Xaritani ochish')} ${icon('arrow')}</span>
@@ -159,11 +160,17 @@ function tourMapBlock(tour, language) {
   if (!map) return '';
   const t = (text) => translate(language, text);
   if (map.embed) {
+    const note = {
+      uz: 'TerDUdan boshlanadigan 6 obidali namunaviy marshrut. Bron uchun quyidagi sayohat dasturi amal qiladi.',
+      en: 'Explore six sites from Termez State University. The itinerary below applies to your booking.',
+      de: 'Beispielroute mit sechs Sehenswürdigkeiten ab der Universität Termez (Karte auf Englisch). Für die Buchung gilt das untenstehende Reiseprogramm.',
+    };
     return `<section class="tour-map" aria-labelledby="tour-map-title">
       <div class="tour-map-head">
         <h2 id="tour-map-title">${t('Interaktiv xarita va sayohat rejasi')}</h2>
         <a class="button button--outline" href="${escapeHtml(mapHref(map.route, language))}" target="_blank" rel="noopener">${t('To‘liq ekranda ochish')} ${icon('arrow')}</a>
       </div>
+      <p class="category-copy">${note[language] || note.uz}</p>
       <iframe class="tour-map-frame" src="${escapeHtml(mapHref(map.route, language, true))}" title="${t('Termiz interaktiv xaritasi')}" loading="lazy"></iframe>
     </section>`;
   }
