@@ -12,14 +12,13 @@ export const tours = sqliteTable('tours', {
   itinerary: text().notNull(),
   included: text().notNull(),
   image: text().notNull(),
-  background: text().notNull().default(''),
   translations: text(),
   sample: integer({ mode: 'boolean' }).notNull().default(false),
   published: integer({ mode: 'boolean' }).notNull().default(true),
   sort_order: integer().notNull().default(0),
   created_at: text().notNull(),
 }, (table) => [
-  check('tour_category', sql`${table.category} IN ('domestic', 'international', 'guide', 'education')`),
+  check('tour_category', sql`${table.category} IN ('domestic', 'international')`),
   check('tour_days', sql`${table.days} BETWEEN 1 AND 30`),
   check('tour_price', sql`${table.price} BETWEEN 1000 AND 1000000000`),
 ]);
