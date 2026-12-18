@@ -23,6 +23,7 @@ const categoryCopy = {
 };
 export const statusNames = { pending: 'Tasdiq kutilmoqda', confirmed: 'Tasdiqlangan', cancelled: 'Bekor qilingan' };
 const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tashkent', dateStyle: 'short' });
 const ASSET_VERSION = 'unistay-2';
 
 export const readableDate = (value, language) => {
@@ -494,7 +495,7 @@ function reviewsSection(reviews, language) {
       ${reviews.map((review) => `<figure class="review">
         <blockquote>${escapeHtml(review.text)}</blockquote>
         ${review.photos.length ? `<div class="review-photos">${review.photos.map((photo) => `<a href="${escapeHtml(photo)}" target="_blank" rel="noopener"><img src="${escapeHtml(photo)}" alt="${t('Sayohatchi surati')}" width="240" height="180" loading="lazy"></a>`).join('')}</div>` : ''}
-        <figcaption><strong>${escapeHtml(review.name)}</strong><span>${readableDate(review.created_at.slice(0, 10), language)}</span></figcaption>
+        <figcaption><strong>${escapeHtml(review.name)}</strong><span>${readableDate(localDay.format(new Date(review.created_at)), language)}</span></figcaption>
       </figure>`).join('')}
     </div>
   </section>`;

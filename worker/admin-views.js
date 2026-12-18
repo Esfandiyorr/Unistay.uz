@@ -93,7 +93,7 @@ export function adminTours(tours, { notice, counts, featured }) {
     </section>`;
   }).join('');
   return adminShell('Turpaketlar', 'turlar', `
-    <p class="admin-lead">${icon('star')} Bosh sahifadagi reklama slayderida <b>${featured}</b> ta turpaket. Turpaketni slayderga qo‘shish uchun tahrirlash sahifasida «Reklama slayderida ko‘rsatish» belgisini qo‘ying.</p>
+    <p class="admin-lead">${icon('star')}<span>Bosh sahifadagi reklama slayderida <b>${featured}</b> ta turpaket. Turpaketni slayderga qo‘shish uchun tahrirlash sahifasida «Reklama slayderida ko‘rsatish» belgisini qo‘ying.</span></p>
     ${groups}
   `, { notice, counts, action: `<a class="button button--primary" href="/admin/turlar/yangi">${icon('plus')} Turpaket qo‘shish</a>` });
 }
@@ -232,7 +232,7 @@ export function adminTourForm({ tour, values, translations, error, departures = 
         <a class="button button--outline" href="/admin">Ortga</a>
       </div>
     </form>
-    ${tour ? departuresPanel(tour, departures, today) : `<p class="admin-lead">${icon('calendar')} Safar sanalari va joylar sonini turpaket saqlangandan keyin qo‘shasiz.</p>`}
+    ${tour ? departuresPanel(tour, departures, today) : `<p class="admin-lead">${icon('calendar')}<span>Safar sanalari va joylar sonini turpaket saqlangandan keyin qo‘shasiz.</span></p>`}
   `, { counts, notice });
 }
 
@@ -404,7 +404,7 @@ export function adminReviews(reviews, { tours, page, hasNext, notice, error, cou
 
 export function adminHomeMedia(media, { notice, error, counts, featured }) {
   return adminShell('Bosh sahifa', 'bosh', `
-    <p class="admin-lead">${icon('star')} Reklama slayderida <b>${featured}</b> ta turpaket. Slayderdagi har bir turpaketning foni — uning «Reklama / orqa fon rasmi». Uni <a href="/admin?bolim=turlar">turpaketni tahrirlash</a> sahifasida yuklaysiz.</p>
+    <p class="admin-lead">${icon('star')}<span>Reklama slayderida <b>${featured}</b> ta turpaket. Slayderdagi har bir turpaketning foni — uning «Reklama / orqa fon rasmi». Uni <a href="/admin?bolim=turlar">turpaketni tahrirlash</a> sahifasida yuklaysiz.</span></p>
     <div class="media-grid">
       ${Object.entries(homeMediaSlots).map(([slot, info]) => {
         const current = media[slot];
