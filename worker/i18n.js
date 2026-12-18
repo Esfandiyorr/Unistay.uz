@@ -1,3 +1,5 @@
+import { extraMessages } from './i18n-extra.js';
+
 const messages = {
   "en": {
     "Jonli 3D xarita": "Live 3D map",
@@ -331,6 +333,8 @@ const messages = {
     "Admin panel": "Панель администратора"
   }
 };
+
+for (const language of ['en', 'de', 'ru']) Object.assign(messages[language], extraMessages[language]);
 
 export const languages = { uz: 'O‘zbekcha', en: 'English', de: 'Deutsch' };
 export const placesLanguages = { uz: languages.uz, en: languages.en, ru: 'Русский' };

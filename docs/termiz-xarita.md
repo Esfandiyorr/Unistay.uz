@@ -1,10 +1,15 @@
-# Termiz jonli 3D xaritasi
+# Termiz xaritalari
 
-`termiz-xarita/index.html` — `termiz-6-yonalish` turpaketining jonli 3D xaritasi. Saytda
-`/termiz-xarita/` manzilida ochiladi; turpaket sahifasida esa iframe ichida (`?embed=1`) turadi.
-Turpaket kartochkasida “Jonli 3D xarita” belgisi bor (`worker/views.js` → `liveMapTours`).
+`termiz-6-yonalish` turpaketi sahifasida 2D marshrut xaritasi turadi (`worker/termez-map.js`,
+ma’lumotlar `worker/termez-stops.js`da). U tashqi kutubxonasiz, SVG ko‘rinishida chiziladi:
+bekatlar tashrif tartibida raqamlangan, bekat bosilganda surat, davr, tashrif va ish vaqti
+kartochkasi ochiladi, kunlik reja (jo‘nash, tushlik, qaytish) yonida turadi. Bekatlar, vaqtlar
+yoki suratlar o‘zgarsa, `worker/termez-stops.js` va `worker/termez-tour.js`ni birga yangilang.
 
-## Nima ko‘rinadi
+Avvalgi jonli 3D xarita `termiz-xarita/index.html` sifatida saqlangan va `/termiz-xarita/`
+manzilida ochiladi; turpaket sahifasiga endi ulanmagan.
+
+## 3D xaritada nima ko‘rinadi
 
 MapLibre GL JS 5 (unpkg, SRI bilan), API kalitsiz manbalar:
 

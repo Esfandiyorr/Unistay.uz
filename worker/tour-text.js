@@ -1,6 +1,8 @@
 import { sampleTours } from './catalog.js';
 
-export const tourTextLimits = { title: 100, location: 100, summary: 240, itinerary: 2500, included: 1000 };
+export const tourTextLimits = { title: 100, location: 100, audience: 120, summary: 240, itinerary: 2500, included: 1000, excluded: 1000 };
+// Fields every tour needs in Uzbek; the others may stay empty.
+export const requiredTourText = ['title', 'location', 'summary', 'itinerary'];
 
 const translations = {
   boysun: {
@@ -77,13 +79,21 @@ const translations = {
 
 const sampleById = new Map(sampleTours.map((tour) => [tour.id, tour]));
 
+function parseTranslations(value) {
+  try {
+    return value ? JSON.parse(value) ?? {} : {};
+  } catch {
+    return {};
+  }
+}
+
 export function translatedTourFields(tour, language) {
   if (!tour || language === 'uz') return {};
-  const stored = tour.translations && JSON.parse(tour.translations)[language];
+  const stored = parseTranslations(tour.translations)[language];
   const original = sampleById.get(tour.id);
   const sample = translations[tour.id]?.[language];
   return Object.fromEntries(Object.keys(tourTextLimits).map((field) => [
-    field, stored?.[field] || (sample && original[field] === tour[field] ? sample[field] : ''),
+    field, stored?.[field] || (sample?.[field] && original[field] === tour[field] ? sample[field] : ''),
   ]));
 }
 
@@ -94,7 +104,7 @@ export function localizeTour(tour, language) {
 
 export function bookingTitle(booking, language) {
   if (language === 'uz') return booking.tour_title;
-  const stored = booking.tour_translations && JSON.parse(booking.tour_translations)[language];
+  const stored = parseTranslations(booking.tour_translations)[language];
   const original = sampleById.get(booking.tour_id);
   return stored || (original?.title === booking.tour_title && translations[booking.tour_id]?.[language]?.title) || booking.tour_title;
 }

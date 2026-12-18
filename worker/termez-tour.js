@@ -1,5 +1,5 @@
-// One-day Termez tour with the live 3D map (termiz-xarita/index.html).
-// Stop order and times match KUNLIK_REJA in termiz-xarita/index.html; update them together.
+// One-day Termez tour with the 2D route map (worker/termez-map.js).
+// Stop order and times match the stops in worker/termez-map.js; update them together.
 // catalog.js adds this row once; later edits are made in the admin panel.
 
 export const termezLiveTour = {
@@ -9,9 +9,9 @@ export const termezLiveTour = {
   location: 'Termiz',
   days: 1,
   price: 590000,
-  image: '/assets/termiz-xarita.webp',
+  image: '',
   sortOrder: 0,
-  summary: 'Termiz ota, Sulton Saodat, Qirqqiz, Fayoztepa, Qoratepa va Zurmala — bir kunda. Yo‘lni jonli 3D xaritada oldindan ko‘ring.',
+  summary: 'Termiz ota, Sulton Saodat, Qirqqiz, Fayoztepa, Qoratepa va Zurmala — bir kunda. Yo‘lni xaritada oldindan ko‘ring.',
   itinerary: [
     '09:00 · Mehmonxonadan jo‘nash.',
     '09:20 · Qirqqiz qal’asi.',
@@ -23,12 +23,12 @@ export const termezLiveTour = {
     '15:50 · Termiz ota — Al-Hakim at-Termiziy ziyoratgohi.',
     '17:35 · Mehmonxonaga qaytish. Vaqtlar taxminiy; yodgorlik chiptalari alohida to‘lanadi.',
   ].join('\n'),
-  included: 'Mehmonxonadan olib ketish va qaytarish\nMahalliy gid\nJonli 3D xarita va soatma-soat sayohat rejasi',
+  included: 'Marshrut xaritasi va soatma-soat sayohat rejasi',
   translations: {
     en: {
       title: 'Termez in a Day: 6 Historic Sites',
       location: 'Termez',
-      summary: 'Termiz Ota, Sultan Saodat, Kyrk Kyz, Fayaz Tepe, Kara Tepe and Zurmala in one day. Preview the route on a live 3D map.',
+      summary: 'Termiz Ota, Sultan Saodat, Kyrk Kyz, Fayaz Tepe, Kara Tepe and Zurmala in one day. Preview the route on the map.',
       itinerary: [
         '09:00 · Leave the hotel.',
         '09:20 · Kyrk Kyz Fortress.',
@@ -40,12 +40,12 @@ export const termezLiveTour = {
         '15:50 · Termiz Ota — shrine of Al-Hakim at-Termizi.',
         '17:35 · Back at the hotel. Times are approximate; site admission is paid separately.',
       ].join('\n'),
-      included: 'Hotel pick-up and drop-off\nLocal guide\nLive 3D map and hour-by-hour plan',
+      included: 'Route map and hour-by-hour plan',
     },
     de: {
       title: 'Termiz an einem Tag: 6 historische Orte',
       location: 'Termiz',
-      summary: 'Termiz Ota, Sultan Saodat, Kyrk Kyz, Fayaz Tepe, Kara Tepe und Zurmala an einem Tag. Die Route vorab auf einer Live-3D-Karte ansehen.',
+      summary: 'Termiz Ota, Sultan Saodat, Kyrk Kyz, Fayaz Tepe, Kara Tepe und Zurmala an einem Tag. Die Route vorab auf der Karte ansehen.',
       itinerary: [
         '09:00 · Abfahrt vom Hotel.',
         '09:20 · Festung Kyrk Kyz.',
@@ -57,7 +57,7 @@ export const termezLiveTour = {
         '15:50 · Termiz Ota – Heiligtum von Al-Hakim at-Termizi.',
         '17:35 · Rückkehr zum Hotel. Zeiten sind Richtwerte; Eintritte werden separat bezahlt.',
       ].join('\n'),
-      included: 'Abholung und Rückfahrt zum Hotel\nOrtskundige Reiseleitung\nLive-3D-Karte und Stundenplan',
+      included: 'Routenkarte und Stundenplan',
     },
   },
 };
@@ -74,3 +74,6 @@ export const previousTermezItinerary = [
   '15:55 · Termiz ota — Al-Hakim at-Termiziy ziyoratgohi.',
   '17:45 · Mehmonxonaga qaytish. Vaqtlar taxminiy; yodgorlik chiptalari alohida to‘lanadi.',
 ].join('\n');
+
+// Text written while the tour page showed the 3D map. Unedited rows get the 2D wording.
+export const previous3dSummary = 'Termiz ota, Sulton Saodat, Qirqqiz, Fayoztepa, Qoratepa va Zurmala — bir kunda. Yo‘lni jonli 3D xaritada oldindan ko‘ring.';
