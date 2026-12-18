@@ -9,10 +9,11 @@ const types = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.webp': 'image/webp',
+  '.png': 'image/png',
 };
 
 const assets = {};
-for (const directory of ['web', 'web/fonts', 'web/images']) {
+for (const directory of ['web', 'web/fonts']) {
   for (const file of await readdir(directory)) {
     const type = types[extname(file)];
     if (!type) continue;
