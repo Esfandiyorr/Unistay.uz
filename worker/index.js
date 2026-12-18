@@ -2,8 +2,10 @@ import { languageFor, localizedPath } from './i18n.js';
 import { bookingTitle, localizeTour, tourTextLimits, translatedTourFields } from './tour-text.js';
 import { assets } from 'unistay:assets';
 import { ensureCatalog } from './catalog.js';
-import { adminBookings, adminPayment, adminTourForm, adminTours } from './admin-views.js';
-import { bookingResult, categoryNames, home, infoPage, lookupPage, statusNames, tourDetail } from './views.js';
+import { cloudflareAdminAccessError } from './admin-access.js';
+import { adminBookings, adminMessages, adminPayment, adminTourForm, adminTours } from './admin-views.js';
+import { messageLimits, messageTopics } from './contact.js';
+import { bookingResult, catalogCategories, categoryNames, home, infoPage, lookupPage, placesCatalog, statusNames, tourDetail } from './views.js';
 
 const MAX_PHOTO = 5 * 1024 * 1024;
 const MAX_FORM = 48 * 1024;
@@ -61,6 +63,42 @@ function assetResponse(request, pathname) {
     'Content-Type': asset.type,
     'Cache-Control': 'public, max-age=600',
     'Content-Length': String(asset.size),
+  });
+}
+
+// The live 3D map of the one-day Termez tour is a standalone page (termiz-xarita/index.html,
+// MapLibre GL + WebGL). It loads the map library, Google Fonts, satellite imagery, terrain and
+// roads from public hosts, so it gets its own, wider policy.
+const MAP_PAGE = '/termiz-xarita/index.html';
+const MAP_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://unpkg.com",
+  "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com",
+  'font-src https://fonts.gstatic.com',
+  "img-src 'self' data: blob: https://server.arcgisonline.com",
+  // MapLibre fetches imagery and terrain tiles from a web worker it starts from a blob: URL.
+  "connect-src 'self' https://router.project-osrm.org https://server.arcgisonline.com https://s3.amazonaws.com",
+  'worker-src blob:',
+  'child-src blob:',
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join('; ');
+
+function termezMap(request, url, path) {
+  if (path.startsWith('/termiz-xarita/images/')) return assetResponse(request, path);
+  if (path !== '/termiz-xarita' && path !== MAP_PAGE) return notFound();
+  // Relative photo paths (images/...) need the trailing slash.
+  if (url.pathname !== '/termiz-xarita/') return reply(null, 301, { Location: `/termiz-xarita/${url.search}` });
+  const page = assets[MAP_PAGE];
+  if (!page) return notFound();
+  return reply(page.text, 200, {
+    'Content-Type': page.type,
+    'Cache-Control': 'public, max-age=300',
+    // Map, terrain and road servers see only the site origin.
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Content-Security-Policy': MAP_POLICY,
   });
 }
 
@@ -154,11 +192,19 @@ async function saveBooking(db, id, form, language) {
   return redirect(localizedPath(`/bron/${code}`, language));
 }
 
-function adminAllowed(request, env) {
-  if (!request.headers.get('oai-authenticated-user-id')) return false;
+async function adminDenial(request, env, access) {
   const allowed = String(env.UNISTAY_ADMIN_EMAIL ?? '').trim().toLowerCase();
+  if (env.UNISTAY_ADMIN_AUTH === 'cloudflare-access') {
+    const error = await cloudflareAdminAccessError(request, env, allowed, access);
+    return error ? html(infoPage('Admin panel', error, { admin: true }), 403) : null;
+  }
+  const signedIn = Boolean(request.headers.get('oai-authenticated-user-id'));
   const actual = request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
-  return Boolean(allowed && actual === allowed);
+  if (allowed && signedIn && actual === allowed) return null;
+  return html(infoPage(
+    'Admin panel', signedIn ? 'Bu ChatGPT hisobida admin panelga kirish huquqi yo‘q.' : 'Turpaketlarni boshqarish uchun ChatGPT hisobingiz orqali kiring.',
+    { admin: true, signIn: !signedIn },
+  ), signedIn ? 403 : 401);
 }
 
 function photoExtension(bytes) {
@@ -254,19 +300,44 @@ async function savePayment(db, form) {
   return redirect('/admin?bolim=tolov&saqlandi=1');
 }
 
+async function homePage(db, url, language, contactState, status = 200) {
+  await ensureCatalog(db);
+  const requested = url.searchParams.get('tur');
+  const category = inEnum(catalogCategories, requested) ? requested : 'domestic';
+  const tours = await list(db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort_order, created_at DESC'));
+  return html(home(tours.map((tour) => localizeTour(tour, language)), category, language, contactState), status);
+}
+
+async function saveMessage(db, url, form, language) {
+  const values = {
+    topic: clean(form, 'topic', 12),
+    name: clean(form, 'name', messageLimits.name),
+    reply_to: clean(form, 'reply_to', messageLimits.reply),
+    message: clean(form, 'message', messageLimits.message),
+  };
+  // Bots fill the hidden field; answer as if it worked and store nothing.
+  if (clean(form, 'website', 200)) return redirect(localizedPath('/?yuborildi=1#aloqa', language));
+  const replyIsEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.reply_to);
+  const replyDigits = values.reply_to.replace(/\D/g, '').length;
+  let error;
+  if (!inEnum(messageTopics, values.topic)) error = 'Murojaat turini tanlang.';
+  else if (values.name.length < 2 || values.name.length > messageLimits.name) error = 'Ismingizni kiriting.';
+  else if (values.reply_to.length > messageLimits.reply || !(replyIsEmail || (replyDigits >= 7 && replyDigits <= 15))) {
+    error = 'Telefon raqami yoki emailingizni kiriting.';
+  } else if (values.message.length < 10 || values.message.length > messageLimits.message) error = 'Xabar matnini yozing (10–2000 belgi).';
+  if (error) return homePage(db, url, language, { values, error }, 400);
+
+  await db.prepare(`
+    INSERT INTO contact_messages (topic, name, reply_to, message, language, created_at) VALUES (?, ?, ?, ?, ?, ?)
+  `).bind(values.topic, values.name, values.reply_to, values.message, language, new Date().toISOString()).run();
+  return redirect(localizedPath('/?yuborildi=1#aloqa', language));
+}
+
 function pageNumber(value) {
   return value && inRange(value, 1, 1000000) ? Number(value) : 1;
 }
 
-async function adminRoute(request, env, url, form) {
-  if (!adminAllowed(request, env)) {
-    const signedIn = Boolean(request.headers.get('oai-authenticated-user-id'));
-    return html(infoPage(
-      'Admin panel', signedIn ? 'Bu ChatGPT hisobida admin panelga kirish huquqi yo‘q.' : 'Turpaketlarni boshqarish uchun ChatGPT hisobingiz orqali kiring.',
-      { admin: true, signIn: !signedIn },
-    ), signedIn ? 403 : 401);
-  }
-
+async function adminRoute(env, url, form) {
   const db = env.DB;
   const [, , collection, id, extra] = url.pathname.split('/');
   if (extra !== undefined) return notFound();
@@ -283,6 +354,12 @@ async function adminRoute(request, env, url, form) {
   if (form) {
     if (collection === 'turlar' && ID_RE.test(id ?? '')) return saveTour(env, id, form);
     if (collection === 'tolov' && id === undefined) return savePayment(db, form);
+    if (collection === 'murojaatlar' && /^\d{1,12}$/.test(id ?? '')) {
+      const result = await db.prepare('UPDATE contact_messages SET handled = ? WHERE id = ?')
+        .bind(Number(form.has('handled')), Number(id)).run();
+      if (!result.meta.changes) return notFound('Bu murojaat topilmadi.');
+      return redirect(`/admin?bolim=murojaatlar&sahifa=${pageNumber(clean(form, 'page', 7))}&saqlandi=1`);
+    }
     if (collection === 'bronlar' && CODE_RE.test(id ?? '')) {
       const status = clean(form, 'status', 12);
       if (!inEnum(statusNames, status)) return html(infoPage('Holatni tanlang', 'Bron uchun mavjud holatlardan birini tanlang.', { admin: true }), 400);
@@ -304,6 +381,12 @@ async function adminRoute(request, env, url, form) {
   const section = url.searchParams.get('bolim');
   const notice = url.searchParams.has('saqlandi') ? 'O‘zgarishlar saqlandi.' : undefined;
   if (section === 'tolov') return html(adminPayment({ values: await paymentSettings(db) ?? {}, notice }));
+  if (section === 'murojaatlar') {
+    const page = pageNumber(url.searchParams.get('sahifa'));
+    const messages = await list(db.prepare('SELECT * FROM contact_messages ORDER BY handled, created_at DESC, id DESC LIMIT ? OFFSET ?')
+      .bind(PER_PAGE + 1, (page - 1) * PER_PAGE));
+    return html(adminMessages(messages.slice(0, PER_PAGE), { page, hasNext: messages.length > PER_PAGE, notice }));
+  }
   if (section === 'bronlar') {
     const page = pageNumber(url.searchParams.get('sahifa'));
     const bookings = await list(db.prepare('SELECT * FROM bookings ORDER BY created_at DESC, code DESC LIMIT ? OFFSET ?')
@@ -313,17 +396,18 @@ async function adminRoute(request, env, url, form) {
   return html(adminTours(await list(db.prepare('SELECT * FROM tours ORDER BY sort_order, created_at DESC')), notice));
 }
 
-async function handle(request, env) {
+async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, '') || '/';
   const method = request.method;
   const language = languageFor(url);
   if (!['GET', 'HEAD', 'POST'].includes(method)) return reply('Method not allowed', 405, { Allow: 'GET, HEAD, POST' });
+  const isAdmin = path === '/admin' || path.startsWith('/admin/');
 
   if (method !== 'POST' && path.startsWith('/assets/')) return assetResponse(request, path);
   if (method !== 'POST' && path.startsWith('/media/')) return mediaResponse(request, env, path);
+  if (method !== 'POST' && (path === '/termiz-xarita' || path.startsWith('/termiz-xarita/'))) return termezMap(request, url, path);
 
-  let form;
   if (method === 'POST') {
     const origin = request.headers.get('Origin');
     // Our referrer policy can omit the origin of a same-origin browser form.
@@ -331,10 +415,15 @@ async function handle(request, env) {
     if (origin !== url.origin && !sameOriginForm) {
       return html(infoPage('So‘rov rad etildi', 'Formani Unistay sahifasidan qayta yuboring.', { language }), 403);
     }
+  }
+  if (isAdmin) {
+    const denial = await adminDenial(request, env, ctx?.access);
+    if (denial) return denial;
+  }
+
+  let form;
+  if (method === 'POST') {
     const adminUpload = path.startsWith('/admin/turlar/');
-    if ((path === '/admin' || path.startsWith('/admin/')) && !adminAllowed(request, env)) {
-      return adminRoute(request, env, url);
-    }
     if (Number(request.headers.get('content-length')) > (adminUpload ? MAX_PHOTO + MAX_FORM : MAX_FORM)) {
       return html(infoPage('Fayl juda katta', adminUpload ? 'Rasmni 5 MB gacha kichraytirib qayta yuklang.' : 'Formani tekshirib, qayta yuboring.', { language: adminUpload ? 'uz' : language }), 413);
     }
@@ -346,15 +435,13 @@ async function handle(request, env) {
   }
 
   url.pathname = path;
-  if (path === '/admin' || path.startsWith('/admin/')) return adminRoute(request, env, url, form);
+  if (isAdmin) return adminRoute(env, url, form);
 
   const db = env.DB;
-  if (path === '/' && !form) {
-    await ensureCatalog(db);
-    const category = url.searchParams.get('tur') === 'international' ? 'international' : 'domestic';
-    const tours = await list(db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort_order, created_at DESC'));
-    return html(home(tours.map((tour) => localizeTour(tour, language)), category, language));
-  }
+  if (path === '/' && !form) return homePage(db, url, language, { sent: url.searchParams.has('yuborildi') });
+  if (path === '/murojaat' && form) return saveMessage(db, url, form, language);
+
+  if (path === '/joylar' && !form) return html(placesCatalog(language));
 
   if (path === '/bron-holati') {
     if (!form) return html(lookupPage({ language }));
@@ -381,9 +468,9 @@ async function handle(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
-      const response = await handle(request, env);
+      const response = await handle(request, env, ctx);
       return request.method === 'HEAD' ? new Response(null, response) : response;
     } catch (error) {
       console.error('Unistay request failed', error instanceof Error ? error.message : 'Unknown error');

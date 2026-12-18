@@ -1,6 +1,9 @@
-import { duration, languages, localizedPath, translate } from './i18n.js';
+import { duration, languages, localizedPath, placesLanguages, translate } from './i18n.js';
+import { placeGroups } from './places.js';
+import { contact, messageLimits, messageTopics } from './contact.js';
 
 export const categoryNames = { domestic: 'Ichki turizm', international: 'Tashqi turizm' };
+export const catalogCategories = { ...categoryNames, guide: 'Gid xizmati' };
 export const statusNames = { pending: 'Tasdiq kutilmoqda', confirmed: 'Tasdiqlangan', cancelled: 'Bekor qilingan' };
 const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 const iconPaths = {
@@ -18,6 +21,12 @@ const iconPaths = {
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   list: '<path d="M10 6h10M10 12h10M10 18h10M4 6h1m-1 6h1m-1 6h1"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>',
+  landmark: '<path d="m3 9 9-5 9 5M4 20h16M6 16V9m4 7V9m4 7V9m4 7V9M4 16h16"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  message: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 10.5h7m-7 3h4"/>',
+  send: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z"/>',
 };
 
 export function escapeHtml(value = '') {
@@ -46,7 +55,7 @@ const readableDate = (value, language) => {
 };
 const lines = (value) => String(value).split('\n').map((line) => line.trim()).filter(Boolean);
 const location = (tour, language) => tour.category === 'domestic' ? `${tour.location}, ${language === 'en' ? 'Surkhandarya' : 'Surxondaryo'}` : tour.location;
-const sampleBadge = (label = 'Namuna') => `<span class="tag tag--sample">${label}</span>`;
+const sampleBadge = (label) => `<span class="tag tag--sample">${label}</span>`;
 
 function brand(language) {
   const t = (text) => translate(language, text);
@@ -56,10 +65,10 @@ function brand(language) {
   </a>`;
 }
 
-export function layout(title, body, { description, admin = false, language = 'uz', current = '/' } = {}) {
+export function layout(title, body, { description, admin = false, language = 'uz', current = '/', languageChoices = languages } = {}) {
   const t = (text) => translate(language, text);
   const href = (path) => localizedPath(path, language);
-  const languageNav = Object.entries(languages).map(([key, label]) => `
+  const languageNav = Object.entries(languageChoices).map(([key, label]) => `
     <a href="${escapeHtml(localizedPath(current, key))}" lang="${key}" hreflang="${key}"
       aria-label="${label}" ${key === language ? 'aria-current="true"' : ''}>${key.toUpperCase()}</a>`).join('');
   return `<!doctype html>
@@ -71,8 +80,8 @@ export function layout(title, body, { description, admin = false, language = 'uz
   <meta name="description" content="${escapeHtml(description || t('Unistay — Surxondaryo va xorij bo‘ylab turpaketlar va bronlash xizmati.'))}">
   <title>${escapeHtml(title)}</title>
   <link rel="icon" href="/assets/unistay.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/style.css?v=languages">
-  <script src="/assets/site.js?v=languages" defer></script>
+  <link rel="stylesheet" href="/assets/style.css?v=jonli">
+  <script src="/assets/site.js?v=jonli" defer></script>
 </head>
 <body>
   <a href="#asosiy" class="skip-link">${t('Asosiy mazmunga o‘tish')}</a>
@@ -81,7 +90,9 @@ export function layout(title, body, { description, admin = false, language = 'uz
       ${brand(language)}
       <nav aria-label="${t('Asosiy menyu')}" class="main-nav">
         <a href="${href('/#turpaketlar')}">${t('Turpaketlar')}</a>
+        <a href="${href('/joylar')}" ${current === '/joylar' ? 'aria-current="page"' : ''}>${t('Turistik joylar')}</a>
         <a href="${href('/#bronlash')}">${t('Bronlash tartibi')}</a>
+        <a href="${href('/#aloqa')}">${t('Aloqa')}</a>
       </nav>
       <div class="header-tools">
       ${admin ? '' : `<nav class="language-nav" aria-label="${t('Til')}">${languageNav}</nav>`}
@@ -94,10 +105,17 @@ export function layout(title, body, { description, admin = false, language = 'uz
   <main id="asosiy">${body}</main>
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <div>${brand(language)}<p>${t('Surxondaryo va xorij bo‘ylab sayohatlar.')}</p></div>
+      <div>${brand(language)}<p>${t('Surxondaryo va xorij bo‘ylab sayohatlar.')}</p>
+        <address class="footer-contact">
+          <a href="${contact.phoneHref}">${icon('phone')} ${contact.phone}</a>
+          <a href="mailto:${contact.email}">${icon('mail')} ${contact.email}</a>
+        </address>
+      </div>
       <nav aria-label="${t('Quyi menyu')}">
         <a href="${href('/#turpaketlar')}">${t('Turpaketlar')}</a>
+        <a href="${href('/joylar')}">${t('Turistik joylar')}</a>
         <a href="${href('/bron-holati')}">${t('Bron holati')}</a>
+        <a href="${href('/#aloqa')}">${t('Aloqa')}</a>
         <a href="/admin" class="footer-admin">${icon('lock')} ${t('Admin panel')}</a>
       </nav>
     </div>
@@ -106,12 +124,35 @@ export function layout(title, body, { description, admin = false, language = 'uz
 </html>`;
 }
 
-function tourCard(tour, active, language) {
+// Tours whose page shows the live 3D map (termiz-xarita/index.html).
+const liveMapTours = new Set(['termiz-6-yonalish']);
+
+function liveMapHref(language, embed = false) {
+  const query = new URLSearchParams();
+  if (language !== 'uz') query.set('lang', language);
+  if (embed) query.set('embed', '1');
+  const search = query.toString();
+  return `/termiz-xarita/${search ? `?${search}` : ''}`;
+}
+
+function liveMapBlock(language) {
   const t = (text) => translate(language, text);
-  return `<a class="tour-card" data-category="${tour.category}" href="${localizedPath(`/turlar/${tour.id}`, language)}" ${active ? '' : 'hidden'}>
+  return `<section class="tour-map" aria-labelledby="tour-map-title">
+      <div class="tour-map-head">
+        <h2 id="tour-map-title"><span class="live-dot" aria-hidden="true"></span>${t('Jonli 3D xarita')}</h2>
+        <a class="button button--outline" href="${escapeHtml(liveMapHref(language))}" target="_blank" rel="noopener">${t('To‘liq ekranda ochish')} ${icon('arrow')}</a>
+      </div>
+      <p class="category-copy">${t('Termizni tepadan, sun’iy yo‘ldosh ko‘rinishida tomosha qiling. «Sayohatni boshlash» tugmasini bosing: mikroavtobus mehmonxonadan yo‘lga chiqadi va har bir obidada to‘xtaydi.')}</p>
+      <iframe class="tour-map-frame" src="${escapeHtml(liveMapHref(language, true))}" title="${t('Jonli 3D xarita')}" loading="lazy" allow="fullscreen"></iframe>
+    </section>`;
+}
+
+function tourCard(tour, language) {
+  const t = (text) => translate(language, text);
+  return `<a class="tour-card" href="${localizedPath(`/turlar/${tour.id}`, language)}">
     <div class="card-image">
       <img src="${escapeHtml(tour.image)}" alt="" width="640" height="434" loading="lazy">
-      ${tour.sample ? sampleBadge(t('Namuna')) : ''}
+      ${liveMapTours.has(tour.id) ? `<span class="card-live"><span class="live-dot" aria-hidden="true"></span>${t('Jonli 3D xarita')}</span>` : ''}
     </div>
     <div class="card-body">
       <div class="card-meta">
@@ -121,20 +162,103 @@ function tourCard(tour, active, language) {
       <h3>${escapeHtml(tour.title)}</h3>
       <p>${escapeHtml(tour.summary)}</p>
       <div class="card-bottom">
-        <div><strong>${money(tour.price, language)}</strong><span> / ${t('kishi')}</span></div>
+        <div>
+          ${tour.sample ? `<small class="price-label">${t('Taxminiy narx')}</small>` : ''}
+          <strong>${money(tour.price, language)}</strong><span> / ${t('kishi')}</span>
+        </div>
         <span class="card-arrow" aria-hidden="true">${icon('arrow')}</span>
       </div>
     </div>
   </a>`;
 }
 
-export function home(tours, category, language = 'uz') {
+const guideServices = [
+  { name: 'Termiz bo‘ylab shahar sayri', hours: '3 soatgacha', icon: 'pin', price: 420000,
+    description: 'Termiz muzeyi yoki shahar markazi bo‘ylab qisqa ekskursiya.' },
+  { name: 'Tarixiy obidalar bo‘ylab gid', hours: '6 soatgacha', icon: 'landmark', price: 650000,
+    description: 'Fayoztepa, Sulton Saodat yoki Qirq qizdan tanlangan yo‘nalish.' },
+  { name: 'Tog‘ va tabiat yo‘nalishlari', hours: '8 soatgacha', icon: 'mountain', price: 780000,
+    description: 'Boysun, Darband yoki Sangardakda mahalliy gid hamrohligi.' },
+];
+
+function guideCatalog(language) {
   const t = (text) => translate(language, text);
-  const current = category === 'domestic' ? '/' : '/?tur=international';
-  const choices = Object.entries(categoryNames).map(([key, title]) => `
+  return `
+    <p class="category-copy">${t('Surxondaryoda mahalliy gid bilan shahar, obidalar va tog‘ yo‘nalishlarini kashf eting.')}</p>
+    <div class="tour-grid">
+      ${guideServices.map((service) => `<article class="guide-service card-body">
+        <div class="guide-service-meta"><span class="step-icon">${icon(service.icon)}</span><span>${icon('calendar')}${t(service.hours)}</span></div>
+        <h3>${t(service.name)}</h3>
+        <p>${t(service.description)}</p>
+        <div class="card-bottom">
+          <div><small class="price-label">${t('Taxminiy narx')}</small><strong>${money(service.price, language)}</strong><span> / ${t('guruh')}</span></div>
+        </div>
+      </article>`).join('')}
+    </div>
+    <p class="catalog-note">${t('Gid tarifi 1–6 kishilik guruh uchun. Transport va kirish chiptalari alohida to‘lanadi.')}</p>`;
+}
+
+function contactSection(language, { sent = false, values = {}, error } = {}) {
+  const t = (text) => translate(language, text);
+  const value = (name) => escapeHtml(values[name] ?? '');
+  return `
+    <section class="contact wrap" id="aloqa" aria-labelledby="contact-title">
+      <div class="contact-intro">
+        <p class="eyebrow"><span></span> ${t('MUROJAAT')}</p>
+        <h2 id="contact-title">${t('Murojaat, savol va takliflar')}</h2>
+        <p>${t('Savolingiz, taklifingiz yoki murojaatingiz bo‘lsa, qo‘ng‘iroq qiling, email yozing yoki shu formani yuboring. Tez orada javob beramiz.')}</p>
+        <div class="contact-cards">
+          <a class="contact-card" href="${contact.phoneHref}">
+            <span class="step-icon">${icon('phone')}</span>
+            <span><small>${t('Telefon')}</small><strong>${contact.phone}</strong><em>${t('Qo‘ng‘iroq qilish')} ${icon('arrow')}</em></span>
+          </a>
+          <a class="contact-card" href="mailto:${contact.email}?subject=Unistay">
+            <span class="step-icon">${icon('mail')}</span>
+            <span><small>${t('Email')}</small><strong>${contact.email}</strong><em>${t('Email yozish')} ${icon('arrow')}</em></span>
+          </a>
+        </div>
+      </div>
+      <div class="contact-form-card">
+        <h3>${icon('message')} ${t('Xabar yuborish')}</h3>
+        ${sent ? `<p class="notice" role="status">${icon('check')} ${t('Xabaringiz yuborildi. Rahmat! Tez orada siz bilan bog‘lanamiz.')}</p>` : ''}
+        <form method="post" action="${escapeHtml(localizedPath('/murojaat', language))}" class="contact-form">
+          ${alert(error && t(error))}
+          <fieldset class="topic-choice">
+            <legend>${t('Murojaat turi')}</legend>
+            ${Object.entries(messageTopics).map(([key, label]) => `<label><input type="radio" name="topic" value="${key}" ${(values.topic ?? 'savol') === key ? 'checked' : ''}><span>${t(label)}</span></label>`).join('')}
+          </fieldset>
+          <div class="form-grid">
+            <label>${t('Ismingiz')} <input required maxlength="${messageLimits.name}" name="name" autocomplete="name" value="${value('name')}"></label>
+            <label>${t('Telefon yoki email')} <input required maxlength="${messageLimits.reply}" name="reply_to" autocomplete="tel" placeholder="+998 90 123 45 67" value="${value('reply_to')}"></label>
+          </div>
+          <label>${t('Xabaringiz')} <textarea required minlength="10" maxlength="${messageLimits.message}" name="message" rows="5">${value('message')}</textarea></label>
+          <label class="visually-hidden" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+          <button class="button button--primary" type="submit">${t('Yuborish')} ${icon('send')}</button>
+        </form>
+      </div>
+    </section>`;
+}
+
+export function home(tours, category, language = 'uz', contactState = {}) {
+  const t = (text) => translate(language, text);
+  const current = category === 'domestic' ? '/' : `/?tur=${category}`;
+  const categoryIcons = { domestic: 'mountain', international: 'globe', guide: 'compass' };
+  const choices = Object.entries(catalogCategories).map(([key, title]) => `
     <a class="filter" data-filter="${key}" href="${escapeHtml(localizedPath(`/?tur=${key}#turpaketlar`, language))}" ${key === category ? 'aria-current="true"' : ''}>
-      ${icon(key === 'domestic' ? 'mountain' : 'globe')}${t(title)}
+      ${icon(categoryIcons[key])}${t(title)}
     </a>`).join('');
+  const tourPanels = [
+    ['domestic', 'Surxondaryoning tog‘lari, sharsharalari va tarixiy shaharlari.'],
+    ['international', 'Xorij bo‘ylab sayohat yo‘nalishlari.'],
+  ].map(([key, description]) => {
+    const matches = tours.filter((tour) => tour.category === key);
+    return `<div data-category-panel="${key}" ${key === category ? '' : 'hidden'}>
+      <p class="category-copy">${t(description)}</p>
+      <div class="tour-grid">
+        ${matches.length ? matches.map((tour) => tourCard(tour, language)).join('') : `<p class="empty">${t('Bu bo‘limda hozircha turpaketlar yo‘q.')}</p>`}
+      </div>
+    </div>`;
+  }).join('');
   const steps = [
     ['mountain', 'Turpaketni tanlang', 'Yo‘nalish, narx va safar dasturi bilan tanishing.'],
     ['calendar', 'Bron qiling', 'Safar sanasi va sayohatchilar sonini kiriting.'],
@@ -160,12 +284,8 @@ export function home(tours, category, language = 'uz') {
         </div>
         <nav class="filters" aria-label="${t('Turpaket toifasi')}">${choices}</nav>
       </div>
-      <p class="category-copy" data-category-copy="domestic" ${category === 'domestic' ? '' : 'hidden'}>${t('Surxondaryoning tog‘lari, sharsharalari va tarixiy shaharlari.')}</p>
-      <p class="category-copy" data-category-copy="international" ${category === 'international' ? '' : 'hidden'}>${t('Xorij bo‘ylab sayohat yo‘nalishlari.')}</p>
-      <div class="tour-grid">
-        ${tours.map((tour) => tourCard(tour, tour.category === category, language)).join('')}
-      </div>
-      <p class="empty" data-empty ${tours.some((tour) => tour.category === category) ? 'hidden' : ''}>${t('Bu bo‘limda hozircha turpaketlar yo‘q.')}</p>
+      ${tourPanels}
+      <div data-category-panel="guide" ${category === 'guide' ? '' : 'hidden'}>${guideCatalog(language)}</div>
     </section>
     <section class="guide wrap" id="bronlash" aria-labelledby="guide-title">
       <div class="guide-head"><p class="eyebrow"><span></span> ${t('BRONLASH')}</p><h2 id="guide-title">${t('Sayohatga uch qadam')}</h2></div>
@@ -176,7 +296,44 @@ export function home(tours, category, language = 'uz') {
         </li>`).join('')}
       </ol>
     </section>
+    ${contactSection(language, contactState)}
   `, { language, current });
+}
+
+export function placesCatalog(language) {
+  const t = (text) => translate(language, text);
+  const title = t('Turistik joylar');
+  const description = t('Surxondaryodagi tarixiy obidalar, tog‘lar va sharsharalar haqida o‘qing. Har bir joy uchun tashrifga oid tavsiya bor.');
+  return layout(`${title} — Unistay`, `
+    <div class="wrap inside places-page">
+      <div class="places-intro">
+        <div class="places-intro-copy">
+          <h1>${title}</h1>
+          <p>${description}</p>
+          <div class="place-links">
+            ${placeGroups.map((group) => `<a class="button button--outline" href="#${group.id}">${t(group.title)} ${icon('down')}</a>`).join('')}
+          </div>
+        </div>
+        <img src="/assets/boysun.webp" alt="" width="1600" height="1067" fetchpriority="high">
+      </div>
+      ${placeGroups.map((group) => `
+        <section class="place-group" id="${group.id}" aria-labelledby="${group.id}-title">
+          <h2 id="${group.id}-title">${t(group.title)}</h2>
+          <div class="tour-grid">
+            ${group.places.map(({ [language]: place }) => `<article class="place-card card-body">
+              <div class="card-meta"><span>${icon('pin')}${escapeHtml(place.location)}</span></div>
+              <h3>${escapeHtml(place.name)}</h3>
+              <p>${escapeHtml(place.description)}</p>
+              <div class="place-tip">
+                <strong>${t('Tashrif tavsiyasi')}</strong>
+                <p>${escapeHtml(place.tip)}</p>
+              </div>
+            </article>`).join('')}
+          </div>
+        </section>
+      `).join('')}
+    </div>
+  `, { description, language, current: '/joylar', languageChoices: placesLanguages });
 }
 
 export function alert(message) {
@@ -212,12 +369,12 @@ export function tourDetail(tour, { payment, today, code, values = {}, error, lan
       <div class="detail-head">
         <div class="inline-tags">
           <span class="tag">${t(categoryNames[tour.category])}</span>
-          ${tour.sample ? sampleBadge(t('Namunaviy tur')) : ''}
         </div>
         <h1>${escapeHtml(tour.title)}</h1>
         <div class="detail-meta"><span>${icon('pin')}${escapeHtml(location(tour, language))}</span><span>${icon('calendar')}${duration(tour.days, language)}</span></div>
         <a class="button button--primary detail-jump" href="#bron-forma">${t('Bron formasiga o‘tish')} ${icon('down')}</a>
       </div>
+      ${liveMapTours.has(tour.id) ? liveMapBlock(language) : ''}
       <div class="detail-grid">
         <article class="tour-story">
           <img class="detail-image" src="${escapeHtml(tour.image)}" alt="${escapeHtml(tour.sample ? tour.title + ' · ' + t('Illyustratsiya') : tour.title)}" width="960" height="620">
@@ -231,6 +388,7 @@ export function tourDetail(tour, { payment, today, code, values = {}, error, lan
         </article>
         <aside class="booking-card" aria-labelledby="booking-title" id="bron-forma">
           <div class="booking-price"><strong>${money(tour.price, language)}</strong><span> / ${t('kishi')}</span></div>
+          ${tour.sample ? `<p class="catalog-note">${t('Turpaket narxi kishi boshiga ko‘rsatilgan. Yakuniy narx safar sanasi va guruh hajmiga qarab tasdiqlanadi.')}</p>` : ''}
           <h2 id="booking-title">${t('Sayohatni bron qiling')}</h2>
           <form method="post" action="${localizedPath(current + '/bron', language)}" data-booking-form data-price="${tour.price}" data-currency="${currency(language)}">
             ${alert(error && t(error))}
