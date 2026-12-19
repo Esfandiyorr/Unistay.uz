@@ -296,10 +296,15 @@ input:focus, select:focus, textarea:focus { border-color: var(--green-3); outlin
 .panel-intro { position: relative; display: grid; gap: 14px; align-items: center; overflow: hidden; padding: 22px; border-radius: var(--radius); background: linear-gradient(120deg, var(--green), var(--green-3)); color: #fff; }
 .panel-intro img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .panel-intro--photo::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgb(4 20 13 / 85%), rgb(4 20 13 / 35%)); }
-.panel-intro > div, .panel-intro > .button { position: relative; z-index: 2; }
+.panel-intro > div { position: relative; z-index: 2; }
 .panel-intro h3 { font: 400 1.7rem/1.1 var(--serif); margin-bottom: 6px; }
 .panel-intro p { max-width: 640px; opacity: 0.9; }
-.panel-intro .button { justify-self: start; }
+.panel-row { display: grid; gap: 14px; }
+.group-call { display: grid; gap: 8px; align-content: center; justify-items: start; padding: 20px 22px; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.group-call strong { font: 400 1.3rem/1.15 var(--serif); color: var(--green); }
+.group-call p { color: var(--muted); font-size: 0.95rem; }
+.group-call .button { margin-top: 4px; }
+.group-call small { color: var(--muted); font-size: 0.82rem; }
 .tour-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
 .tour-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius); background: var(--white); box-shadow: var(--shadow); transition: transform 0.25s, box-shadow 0.25s; }
 .tour-card:hover { transform: translateY(-4px); box-shadow: 0 20px 46px rgb(6 42 28 / 16%); }
@@ -593,7 +598,8 @@ a.contact-card:hover { background: rgb(255 255 255 / 13%); }
   .hero-rail { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 14px 4px 4px; scroll-snap-type: x mandatory; }
   .hero-rail::-webkit-scrollbar { display: none; }
   .rail-card { scroll-snap-align: start; }
-  .panel-intro { grid-template-columns: 1fr auto; padding: 28px 32px; }
+  .panel-intro { padding: 28px 32px; }
+  .panel-row--cta { grid-template-columns: minmax(0, 1fr) 300px; }
   .contact-grid { grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: start; }
   .footer-grid { grid-template-columns: 1.3fr 1.2fr 1fr auto; }
   .tour-layout { grid-template-columns: minmax(0, 1fr) 400px; align-items: start; }

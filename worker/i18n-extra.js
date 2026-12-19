@@ -95,6 +95,11 @@ const entries = {
     'Preis und Programm richten sich nach Teilnehmerzahl und Termin. Rufen Sie an oder schreiben Sie uns.',
   ],
   'Xabar yozish': ['Send a message', 'Nachricht schreiben'],
+  'Guruh bilan bormoqchimisiz?': ['Travelling as a group?', 'Reisen Sie als Gruppe?'],
+  'Qo‘ng‘iroq qiling: sana, narx va dasturni birga kelishamiz.': [
+    'Call us and we will agree on the dates, price and program together.',
+    'Rufen Sie an: Termin, Preis und Programm stimmen wir gemeinsam ab.',
+  ],
   'Bu dastur narxi so‘rov asosida. Biz bilan telefon orqali bog‘laning.': [
     'This program is priced on request. Please contact us by phone.',
     'Dieses Programm hat einen Preis auf Anfrage. Bitte kontaktieren Sie uns telefonisch.',

@@ -275,6 +275,17 @@ function musicButton(media, language) {
     </button>`;
 }
 
+// Education trips are arranged for a whole group by phone: the box says so and shows the number.
+function groupCall(language) {
+  const t = (text) => translate(language, text);
+  return `<aside class="group-call" aria-labelledby="group-call-title">
+    <strong id="group-call-title">${t('Guruh bilan bormoqchimisiz?')}</strong>
+    <p>${t('Qo‘ng‘iroq qiling: sana, narx va dasturni birga kelishamiz.')}</p>
+    <a class="button button--accent" href="${contact.phoneHref}">${icon('phone')} ${contact.phone}</a>
+    <small>${t('Qabul vaqti')}: ${contact.hours}</small>
+  </aside>`;
+}
+
 function catalogSection(tours, category, media, language) {
   const t = (text) => translate(language, text);
   const tabs = Object.entries(categoryNames).map(([key, title]) => `
@@ -284,10 +295,12 @@ function catalogSection(tours, category, media, language) {
     const matches = tours.filter((tour) => tour.category === key);
     const background = media[`bg_${key}`];
     return `<div class="tab-panel" role="tabpanel" id="panel-${key}" aria-labelledby="tab-${key}" data-panel="${key}" ${key === category ? '' : 'hidden'}>
-      <div class="panel-intro${background ? ' panel-intro--photo' : ''}">
-        ${background ? `<img src="${escapeHtml(background)}" alt="" loading="lazy">` : ''}
-        <div><h3>${t(categoryNames[key])}</h3><p>${t(categoryCopy[key])}</p></div>
-        ${key === 'education' ? `<a class="button button--accent" href="${contact.phoneHref}">${icon('phone')} ${t('Guruh uchun bog‘laning')}</a>` : ''}
+      <div class="panel-row${key === 'education' ? ' panel-row--cta' : ''}">
+        <div class="panel-intro${background ? ' panel-intro--photo' : ''}">
+          ${background ? `<img src="${escapeHtml(background)}" alt="" loading="lazy">` : ''}
+          <div><h3>${t(categoryNames[key])}</h3><p>${t(categoryCopy[key])}</p></div>
+        </div>
+        ${key === 'education' ? groupCall(language) : ''}
       </div>
       <div class="tour-grid">
         ${matches.length ? matches.map((tour) => tourCard(tour, language)).join('') : `<p class="empty">${t('Bu bo‘limda hozircha turpaketlar yo‘q.')}</p>`}
