@@ -1,9 +1,11 @@
-import { languages } from './i18n.js';
-import { homeMediaSlots } from './settings.js';
+import { languages, translate } from './i18n.js';
+import {
+  homeMediaSlots, sectionKeys, sectionTextLanguages, sectionTextLimits,
+} from './settings.js';
 import { priceModes } from './services.js';
 import { tourTextLimits, translatedTourFields } from './tour-text.js';
 import {
-  alert, categoryIcons, categoryNames, escapeHtml, icon, layout, money, readableDate, statusNames,
+  alert, categoryCopy, categoryIcons, categoryNames, escapeHtml, icon, layout, money, readableDate, statusNames,
 } from './views.js';
 
 const sections = {
@@ -266,33 +268,70 @@ export function adminBookings(bookings, { page, hasNext, notice, error, counts }
   `, { notice, error, counts });
 }
 
-export function adminHomeMedia(media, { notice, error, counts, featured }) {
-  return adminShell('Bosh sahifa', 'bosh', `
-    <p class="admin-lead">${icon('star')}<span>Bosh ekran slayderida <b>${featured}</b> ta tanlangan turpaket. Yuqori menyuda bo‘lim bosilganda slayder faqat shu bo‘lim foni va turpaketlarini ko‘rsatadi. Turpaketning o‘z «Reklama / orqa fon rasmi» bo‘lsa (<a href="/admin?bolim=turlar">turpaketni tahrirlash</a>), uning slaydida o‘sha rasm chiqadi.</span></p>
-    <div class="media-grid">
-      ${Object.entries(homeMediaSlots).map(([slot, info]) => {
-        const current = media[slot];
-        const previewId = `preview-${slot}`;
-        const audio = info.kind === 'audio';
-        return `<form class="admin-panel media-slot" method="post" enctype="multipart/form-data" action="/admin/bosh/${slot}">
-          <h2>${icon(audio ? 'music' : 'image')} ${info.label}</h2>
-          <div class="image-preview${audio ? ' image-preview--audio' : ''}">
-            ${audio ? `<audio id="${previewId}" controls preload="none" ${current ? `src="${escapeHtml(current)}"` : 'hidden'}></audio>${current ? '' : `<span class="photo-placeholder" data-placeholder-for="${previewId}">${icon('music')}<small>Musiqa yuklanmagan</small></span>`}`
-              : current ? `<img id="${previewId}" src="${escapeHtml(current)}" alt="${info.label}">`
-                : `<img id="${previewId}" alt="${info.label}" hidden><span class="photo-placeholder" data-placeholder-for="${previewId}">${icon('image')}<small>Rasm yuklanmagan</small></span>`}
-          </div>
-          ${audio ? '' : sizeNote(previewId, info.min, info.fit)}
-          <p class="fine-print">${info.hint}</p>
-          <label class="file-button">${icon('upload')} <span>${current ? 'Almashtirish' : 'Fayl tanlash'}</span>
-            <input type="file" name="file" required accept="${audio ? 'audio/mpeg,.mp3' : 'image/jpeg,image/png,image/webp'}" data-preview="${previewId}" data-max="${audio ? 16777216 : 5242880}">
-          </label>
-          <div class="departure-actions">
-            <button class="button button--primary button--small" type="submit">${icon('check')} Yuklash</button>
-            ${current ? `<button class="button button--danger button--small" type="submit" name="remove" value="1" formnovalidate data-confirm="Faylni o‘chirasizmi?">${icon('trash')} O‘chirish</button>` : ''}
-          </div>
-        </form>`;
-      }).join('')}
+function mediaSlot(slot, current) {
+  const info = homeMediaSlots[slot];
+  const previewId = `preview-${slot}`;
+  const audio = info.kind === 'audio';
+  return `<form class="admin-panel media-slot" method="post" enctype="multipart/form-data" action="/admin/bosh/${slot}">
+    <h2>${icon(audio ? 'music' : 'image')} ${info.label}</h2>
+    <div class="image-preview${audio ? ' image-preview--audio' : ''}">
+      ${audio ? `<audio id="${previewId}" controls preload="none" ${current ? `src="${escapeHtml(current)}"` : 'hidden'}></audio>${current ? '' : `<span class="photo-placeholder" data-placeholder-for="${previewId}">${icon('music')}<small>Musiqa yuklanmagan</small></span>`}`
+        : current ? `<img id="${previewId}" src="${escapeHtml(current)}" alt="${info.label}">`
+          : `<img id="${previewId}" alt="${info.label}" hidden><span class="photo-placeholder" data-placeholder-for="${previewId}">${icon('image')}<small>Rasm yuklanmagan</small></span>`}
     </div>
+    ${audio ? '' : sizeNote(previewId, info.min, info.fit)}
+    <p class="fine-print">${info.hint}</p>
+    <label class="file-button">${icon('upload')} <span>${current ? 'Almashtirish' : 'Fayl tanlash'}</span>
+      <input type="file" name="file" required accept="${audio ? 'audio/mpeg,.mp3' : 'image/jpeg,image/png,image/webp'}" data-preview="${previewId}" data-max="${audio ? 16777216 : 5242880}">
+    </label>
+    <div class="departure-actions">
+      <button class="button button--primary button--small" type="submit">${icon('check')} Yuklash</button>
+      ${current ? `<button class="button button--danger button--small" type="submit" name="remove" value="1" formnovalidate data-confirm="Faylni o‘chirasizmi?">${icon('trash')} O‘chirish</button>` : ''}
+    </div>
+  </form>`;
+}
+
+// The words on a section's banners. Empty fields keep the built-in words, shown as placeholders.
+function sectionTextForm(key, texts) {
+  const saved = texts?.[key] ?? {};
+  const inputs = (language) => {
+    const values = saved[language] ?? {};
+    const title = translate(language, categoryNames[key]);
+    const text = translate(language, categoryCopy[key]);
+    return `<label>Sarlavha
+        <input name="title_${language}" maxlength="${sectionTextLimits.title}" value="${escapeHtml(values.title ?? '')}" placeholder="${escapeHtml(title)}">
+      </label>
+      <label>Matn
+        <textarea name="text_${language}" rows="5" maxlength="${sectionTextLimits.text}" placeholder="${escapeHtml(text)}">${escapeHtml(values.text ?? '')}</textarea>
+      </label>`;
+  };
+  return `<form class="admin-panel banner-text" method="post" action="/admin/bosh/matn-${key}" id="matn-${key}">
+    <h2>${icon('quote')} Banner yozuvi</h2>
+    <p class="fine-print">Bosh ekrandagi bo‘lim slaydida va pastdagi katalog bannerida chiqadi. Qator tashlash mumkin. Bo‘sh qoldirsangiz, kulrang yozilgan standart matn chiqadi.</p>
+    ${inputs('uz')}
+    ${sectionTextLanguages.filter((language) => language !== 'uz').map((language) => `<details class="translation">
+      <summary lang="${language}">${languages[language]} (ixtiyoriy)</summary>
+      <div class="translation-inputs">${inputs(language)}</div>
+    </details>`).join('')}
+    <button class="button button--primary button--small" type="submit">${icon('check')} Saqlash</button>
+  </form>`;
+}
+
+export function adminHomeMedia(media, { texts, notice, error, counts, featured }) {
+  return adminShell('Bosh sahifa', 'bosh', `
+    <p class="admin-lead">${icon('star')}<span>Bosh ekran slayderida <b>${featured}</b> ta tanlangan turpaket. Yuqori menyuda bo‘lim bosilganda slayder shu bo‘limning foni, yozuvi va turpaketlarini ko‘rsatadi. Har bir bo‘lim uchun quyida: bosh ekran foni, katalogdagi kichik banner rasmi va banner yozuvi. Turpaketning o‘z «Reklama / orqa fon rasmi» bo‘lsa (<a href="/admin?bolim=turlar">turpaketni tahrirlash</a>), uning slaydida o‘sha rasm chiqadi.</span></p>
+    <section class="admin-group">
+      <h2 class="admin-group-title">${icon('globe')} Umumiy</h2>
+      <div class="media-grid">${['intro', 'music', 'hero'].map((slot) => mediaSlot(slot, media[slot])).join('')}</div>
+    </section>
+    ${sectionKeys.map((key) => `<section class="admin-group" aria-labelledby="group-${key}">
+      <h2 class="admin-group-title" id="group-${key}">${icon(categoryIcons[key])} ${categoryNames[key]}</h2>
+      <div class="media-grid">
+        ${mediaSlot(`bg_${key}`, media[`bg_${key}`])}
+        ${mediaSlot(`banner_${key}`, media[`banner_${key}`])}
+        ${sectionTextForm(key, texts)}
+      </div>
+    </section>`).join('')}
   `, { notice, error, counts });
 }
 

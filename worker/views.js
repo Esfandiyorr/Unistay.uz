@@ -15,7 +15,7 @@ export const categoryNames = {
 };
 const categoryNav = { domestic: 'Ichki turizm', international: 'Tashqi turizm', guide: 'Gid xizmati', education: 'Ta’lim va biznes' };
 export const categoryIcons = { domestic: 'mountain', international: 'plane', guide: 'compass', education: 'cap' };
-const categoryCopy = {
+export const categoryCopy = {
   domestic: 'O‘zbekiston bo‘ylab tog‘lar, sharsharalar va tarixiy shaharlar.',
   international: 'Xorijiy davlatlarga qulay turpaketlar.',
   guide: 'Mahalliy gid bilan shahar, obidalar va tabiat yo‘nalishlari.',
@@ -23,7 +23,7 @@ const categoryCopy = {
 };
 export const statusNames = { pending: 'Tasdiq kutilmoqda', confirmed: 'Tasdiqlangan', cancelled: 'Bekor qilingan' };
 const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
-const ASSET_VERSION = 'unistay-4';
+const ASSET_VERSION = 'unistay-5';
 
 export const readableDate = (value, language) => {
   const [year, month, day] = value.split('-');
@@ -162,6 +162,15 @@ function fittedPhoto(src, className, { priority = false } = {}) {
   return `<img class="${className}-fill" ${source} alt="" aria-hidden="true"><img class="${className}-photo" ${source} alt=""${priority ? ' fetchpriority="high"' : ''}>`;
 }
 
+// A section's banner words: the admin's text for this language, else the built-in wording.
+function sectionCopy(texts, key, language) {
+  const custom = texts?.[key]?.[language] ?? {};
+  return {
+    title: custom.title || translate(language, categoryNames[key]),
+    text: custom.text || translate(language, categoryCopy[key]),
+  };
+}
+
 const tourBackground = (tour, media) => tour.background || media[`bg_${tour.category}`] || media.hero || tour.image || '';
 
 // The slider has one set of slides for the advertised tours and one per section. The header
@@ -176,7 +185,7 @@ function heroSets(tours, featured) {
   return sets;
 }
 
-function slide(item, { set, index, active, media, language }) {
+function slide(item, { set, index, active, media, language, copy }) {
   const t = (text) => translate(language, text);
   const attributes = `data-slide data-set="${set}" data-index="${index}" ${active ? '' : 'hidden'} aria-roledescription="${t('slayd')}"`;
   if (item.welcome) {
@@ -190,8 +199,8 @@ function slide(item, { set, index, active, media, language }) {
     const key = item.category;
     return `<article class="slide" ${attributes} data-background="${escapeHtml(media[`bg_${key}`] || media.hero || '')}" aria-label="${t(categoryNames[key])}">
       <p class="slide-kicker">${icon(categoryIcons[key])} UniStay · TerDU</p>
-      <h2 class="slide-title">${t(categoryNames[key])}</h2>
-      <p class="slide-text">${t(categoryCopy[key])}</p>
+      <h2 class="slide-title">${escapeHtml(copy[key].title)}</h2>
+      <p class="slide-text">${escapeHtml(copy[key].text)}</p>
       <a class="button button--accent button--lg" href="#turpaketlar">${t('Turpaketlarni ko‘rish')} ${icon('down')}</a>
     </article>`;
   }
@@ -210,7 +219,7 @@ function slide(item, { set, index, active, media, language }) {
   </article>`;
 }
 
-function heroSlider(tours, featured, initialSet, media, language) {
+function heroSlider(tours, featured, initialSet, media, language, copy) {
   const t = (text) => translate(language, text);
   const sets = heroSets(tours, featured);
   const current = sets.some(([set]) => set === initialSet) ? initialSet : 'all';
@@ -228,7 +237,7 @@ function heroSlider(tours, featured, initialSet, media, language) {
     </div>
     <div class="hero-shade"></div>
     <div class="wrap hero-body">
-      <div class="hero-slides" aria-live="polite">${items.map(({ item, set, index }) => slide(item, { set, index, active: index === first.index, media, language })).join('')}</div>
+      <div class="hero-slides" aria-live="polite">${items.map(({ item, set, index }) => slide(item, { set, index, active: index === first.index, media, language, copy })).join('')}</div>
       <div class="hero-rail" data-rail>
         ${items.filter(({ item }) => item.tour).map(({ item: { tour }, set, index }) => `<button type="button" class="rail-card" data-goto="${index}" data-set="${set}" ${set === current ? '' : 'hidden'} aria-label="${escapeHtml(tour.title)}">
           ${imageOrPlaceholder(tour.image || tour.background, { category: tour.category, width: 400, height: 520 })}
@@ -286,7 +295,7 @@ function groupCall(language) {
   </aside>`;
 }
 
-function catalogSection(tours, category, media, language) {
+function catalogSection(tours, category, media, language, copy) {
   const t = (text) => translate(language, text);
   const tabs = Object.entries(categoryNames).map(([key, title]) => `
     <a class="tab" role="tab" id="tab-${key}" data-tab="${key}" aria-controls="panel-${key}" aria-selected="${key === category}"
@@ -298,7 +307,7 @@ function catalogSection(tours, category, media, language) {
       <div class="panel-row${key === 'education' ? ' panel-row--cta' : ''}">
         <div class="panel-intro${background ? ' panel-intro--photo' : ''}">
           ${background ? `<img src="${escapeHtml(background)}" alt="" loading="lazy">` : ''}
-          <div><h3>${t(categoryNames[key])}</h3><p>${t(categoryCopy[key])}</p></div>
+          <div><h3>${escapeHtml(copy[key].title)}</h3><p>${escapeHtml(copy[key].text)}</p></div>
         </div>
         ${key === 'education' ? groupCall(language) : ''}
       </div>
@@ -354,13 +363,14 @@ function contactSection(language, { sent = false, values = {}, error } = {}) {
   </section>`;
 }
 
-export function home(tours, { category, heroSet = 'all', media, slides, contactState = {}, language = 'uz' }) {
+export function home(tours, { category, heroSet = 'all', media, texts, slides, contactState = {}, language = 'uz' }) {
   const t = (text) => translate(language, text);
+  const copy = Object.fromEntries(Object.keys(categoryNames).map((key) => [key, sectionCopy(texts, key, language)]));
   const current = category === 'domestic' ? '/' : `/?tur=${category}`;
   return layout(t('UniStay — TerDU qoshidagi turfirma'), `
     ${intro(media, language)}
-    ${heroSlider(tours, slides, heroSet, media, language)}
-    ${catalogSection(tours, category, media, language)}
+    ${heroSlider(tours, slides, heroSet, media, language, copy)}
+    ${catalogSection(tours, category, media, language, copy)}
     ${contactSection(language, contactState)}
     ${musicButton(media, language)}
   `, { language, current, home: true, bodyClass: 'page-home' });

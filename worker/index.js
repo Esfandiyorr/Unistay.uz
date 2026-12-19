@@ -10,7 +10,9 @@ import {
   adminBookings, adminHomeMedia, adminMessages, adminPayment, adminTourForm, adminTours,
 } from './admin-views.js';
 import { messageLimits } from './contact.js';
-import { homeMedia, homeMediaSlots, saveHomeMedia } from './settings.js';
+import {
+  homeMedia, homeMediaSlots, saveHomeMedia, saveSectionTexts, sectionTextLanguages, sectionTextLimits, sectionTexts,
+} from './settings.js';
 import { priceModes } from './services.js';
 import {
   bookingResult, categoryNames, home, infoPage, lookupPage, placesCatalog, priceParts, statusNames, tourDetail,
@@ -300,16 +302,17 @@ async function homePage(db, url, language, contactState, status = 200) {
   await ensureCatalog(db);
   const requested = url.searchParams.get('tur');
   const category = inEnum(categoryNames, requested) ? requested : 'domestic';
-  const [rows, media] = await Promise.all([
+  const [rows, media, texts] = await Promise.all([
     list(db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort_order, created_at DESC')),
     homeMedia(db),
+    sectionTexts(db),
   ]);
   const tours = rows.map((tour) => localizeTour(tour, language));
   const featured = tours.filter((tour) => tour.featured);
   const slides = (featured.length ? featured : tours).slice(0, 8);
   // A section chosen in the header opens the slider on that section's picture and tours.
   const heroSet = inEnum(categoryNames, requested) ? requested : 'all';
-  return html(home(tours, { category, heroSet, media, slides, contactState, language }), status);
+  return html(home(tours, { category, heroSet, media, texts, slides, contactState, language }), status);
 }
 
 async function saveMessage(db, url, form, language) {
@@ -469,9 +472,31 @@ async function updateBooking(db, code, form) {
   return redirect(`/admin?bolim=bronlar&sahifa=${page}&saqlandi=1`);
 }
 
-async function homeMediaPage(db, { notice, error, status = 200 } = {}) {
-  const [media, counts, featured] = await Promise.all([homeMedia(db), adminCounts(db), featuredCount(db)]);
-  return html(adminHomeMedia(media, { notice, error, counts, featured }), status);
+async function homeMediaPage(db, { notice, error, status = 200, texts } = {}) {
+  const [media, saved, counts, featured] = await Promise.all([homeMedia(db), sectionTexts(db), adminCounts(db), featuredCount(db)]);
+  return html(adminHomeMedia(media, { texts: texts ?? saved, notice, error, counts, featured }), status);
+}
+
+// One section's banner title and text, in each language the admin filled in.
+async function saveSectionText(db, key, form) {
+  const texts = await sectionTexts(db);
+  const line = (value) => value.replace(/\r\n?/g, '\n');
+  for (const language of sectionTextLanguages) {
+    texts[key][language] = {
+      title: line(clean(form, `title_${language}`, sectionTextLimits.title)),
+      text: line(clean(form, `text_${language}`, sectionTextLimits.text)),
+    };
+  }
+  const tooLong = sectionTextLanguages.some((language) => texts[key][language].title.length > sectionTextLimits.title
+    || texts[key][language].text.length > sectionTextLimits.text);
+  if (tooLong) {
+    return homeMediaPage(db, {
+      texts, status: 400,
+      error: `Sarlavha ${sectionTextLimits.title} belgidan, matn ${sectionTextLimits.text} belgidan oshmasin.`,
+    });
+  }
+  await saveSectionTexts(db, texts);
+  return redirect(`/admin?bolim=bosh&saqlandi=1#matn-${key}`);
 }
 
 async function saveMediaSlot(env, slot, form) {
@@ -528,6 +553,7 @@ async function adminRoute(env, url, form) {
     if (collection === 'tolov' && id === undefined) return savePayment(db, form);
     if (collection === 'bronlar' && CODE_RE.test(id ?? '')) return updateBooking(db, id, form);
     if (collection === 'bosh' && inEnum(homeMediaSlots, id ?? '')) return saveMediaSlot(env, id, form);
+    if (collection === 'bosh' && /^matn-/.test(id ?? '') && inEnum(categoryNames, id.slice(5))) return saveSectionText(db, id.slice(5), form);
     if (collection === 'murojaatlar' && NUMBER_RE.test(id ?? '')) {
       const result = await db.prepare('UPDATE contact_messages SET handled = ? WHERE id = ?')
         .bind(Number(form.has('handled')), Number(id)).run();

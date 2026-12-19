@@ -57,3 +57,31 @@ export async function saveHomeMedia(db, media) {
     ON CONFLICT(key) DO UPDATE SET value = excluded.value
   `).bind(JSON.stringify(media)).run();
 }
+
+// Title and text of each section's banners (the section slide on the home screen and the
+// catalog banner), written by the admin per language. An empty value keeps the built-in words.
+export const sectionTextLimits = { title: 80, text: 500 };
+export const sectionKeys = ['domestic', 'international', 'guide', 'education'];
+export const sectionTextLanguages = ['uz', 'en', 'de'];
+
+export async function sectionTexts(db) {
+  const row = await db.prepare("SELECT value FROM site_settings WHERE key = 'section_text'").first();
+  let stored = {};
+  try {
+    stored = row ? JSON.parse(row.value) : {};
+  } catch {
+    stored = {};
+  }
+  const text = (value, limit) => (typeof value === 'string' ? value.slice(0, limit) : '');
+  return Object.fromEntries(sectionKeys.map((key) => [key, Object.fromEntries(sectionTextLanguages.map((language) => {
+    const item = stored?.[key]?.[language] ?? {};
+    return [language, { title: text(item.title, sectionTextLimits.title), text: text(item.text, sectionTextLimits.text) }];
+  }))]));
+}
+
+export async function saveSectionTexts(db, texts) {
+  await db.prepare(`
+    INSERT INTO site_settings (key, value) VALUES ('section_text', ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+  `).bind(JSON.stringify(texts)).run();
+}

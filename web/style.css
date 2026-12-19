@@ -224,7 +224,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--green-3); outlin
 .slide-kicker { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgb(255 255 255 / 12%); backdrop-filter: blur(8px); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.04em; }
 .slide-kicker .icon { color: #ffb48f; }
 .slide-title { font: 400 clamp(2.5rem, 7.5vw, 5.4rem)/1 var(--serif); text-shadow: 0 6px 40px rgb(0 0 0 / 35%); overflow-wrap: anywhere; }
-.slide-text { max-width: 520px; font-size: 1.06rem; text-shadow: 0 2px 18px rgb(0 0 0 / 55%); }
+.slide-text { max-width: 560px; font-size: 1.06rem; white-space: pre-line; text-shadow: 0 2px 18px rgb(0 0 0 / 55%); }
 .slide-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .slide-facts li { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 12px; background: rgb(255 255 255 / 12%); border: 1px solid rgb(255 255 255 / 16%); backdrop-filter: blur(8px); font-weight: 600; font-size: 0.95rem; }
 .slide-facts small { font-weight: 400; opacity: 0.85; }
@@ -294,12 +294,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--green-3); outlin
 .tab[aria-selected="true"] .icon { color: #ffb48f; }
 .tab-panel { display: grid; gap: 20px; animation: fade 0.35s ease both; }
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.panel-intro { position: relative; display: grid; gap: 14px; align-items: center; overflow: hidden; padding: 22px; border-radius: var(--radius); background: linear-gradient(120deg, var(--green), var(--green-3)); color: #fff; }
+/* Section banner: a tall picture with the admin's title and text at the bottom left. */
+.panel-intro { position: relative; display: grid; align-content: end; min-height: 260px; overflow: hidden; padding: 24px 22px; border-radius: var(--radius); background: linear-gradient(120deg, var(--green), var(--green-3)); color: #fff; }
 .panel-intro img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.panel-intro--photo::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgb(4 20 13 / 85%), rgb(4 20 13 / 35%)); }
-.panel-intro > div { position: relative; z-index: 2; }
-.panel-intro h3 { font: 400 1.7rem/1.1 var(--serif); margin-bottom: 6px; }
-.panel-intro p { max-width: 640px; opacity: 0.9; }
+.panel-intro--photo::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgb(4 20 13 / 70%) 0%, rgb(4 20 13 / 22%) 55%, transparent 80%), linear-gradient(0deg, rgb(4 20 13 / 60%) 0%, transparent 65%); }
+.panel-intro > div { position: relative; z-index: 2; display: grid; gap: 8px; max-width: 680px; }
+.panel-intro h3 { font: 400 clamp(1.8rem, 4vw, 2.6rem)/1.08 var(--serif); text-shadow: 0 4px 24px rgb(0 0 0 / 40%); }
+.panel-intro p { white-space: pre-line; text-shadow: 0 2px 14px rgb(0 0 0 / 50%); }
 .panel-row { display: grid; gap: 14px; }
 .group-call { display: grid; gap: 8px; align-content: center; justify-items: start; padding: 20px 22px; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--white); }
 .group-call strong { font: 400 1.3rem/1.15 var(--serif); color: var(--green); }
@@ -570,6 +571,10 @@ a.contact-card:hover { background: rgb(255 255 255 / 13%); }
 .departure-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .departure-actions .button { white-space: nowrap; }
 .media-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.admin-group { display: grid; gap: 12px; }
+.admin-group-title { display: flex; align-items: center; gap: 10px; margin-top: 10px; font: 400 1.45rem/1.2 var(--serif); color: var(--green); }
+.admin-group-title .icon { color: var(--orange); }
+.banner-text { align-content: start; }
 .media-slot { align-content: start; }
 
 /* ---------- Larger screens ---------- */
@@ -599,7 +604,7 @@ a.contact-card:hover { background: rgb(255 255 255 / 13%); }
   .hero-rail { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 14px 4px 4px; scroll-snap-type: x mandatory; }
   .hero-rail::-webkit-scrollbar { display: none; }
   .rail-card { scroll-snap-align: start; }
-  .panel-intro { padding: 28px 32px; }
+  .panel-intro { min-height: 320px; padding: 32px 36px; }
   .panel-row--cta { grid-template-columns: minmax(0, 1fr) 300px; }
   .contact-grid { grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: start; }
   .footer-grid { grid-template-columns: 1.3fr 1.2fr 1fr auto; }
