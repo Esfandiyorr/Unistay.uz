@@ -1,6 +1,6 @@
 import { languages } from './i18n.js';
 import { homeMediaSlots } from './settings.js';
-import { parseServices, priceModes, serviceNames, serviceStates, SERVICE_NOTE_LIMIT } from './services.js';
+import { priceModes } from './services.js';
 import { tourTextLimits, translatedTourFields } from './tour-text.js';
 import {
   alert, categoryIcons, categoryNames, escapeHtml, icon, layout, money, readableDate, statusNames,
@@ -9,14 +9,10 @@ import {
 const sections = {
   turlar: { label: 'Turpaketlar', icon: 'map' },
   bronlar: { label: 'Bronlar', icon: 'ticket', count: 'bookings' },
-  guruhlar: { label: 'Guruh so‘rovlari', icon: 'users', count: 'groups' },
-  fikrlar: { label: 'Fikrlar', icon: 'quote', count: 'reviews' },
   murojaatlar: { label: 'Xabarlar', icon: 'message', count: 'messages' },
   bosh: { label: 'Bosh sahifa', icon: 'image' },
   tolov: { label: 'To‘lov', icon: 'wallet' },
 };
-export const groupStatuses = { new: 'Yangi', contacted: 'Bog‘lanildi', closed: 'Yopildi' };
-export const reviewStatuses = { pending: 'Tasdiq kutmoqda', approved: 'Tasdiqlangan', hidden: 'Yashirilgan' };
 const dateTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short' });
 const checked = (value) => value ? 'checked' : '';
 const selected = (value) => value ? 'selected' : '';
@@ -79,7 +75,6 @@ export function adminTours(tours, { notice, counts, featured }) {
           <div class="admin-tour-name">
             <a href="/admin/turlar/${tour.id}"><strong>${escapeHtml(tour.title)}</strong></a>
             <small>${escapeHtml(tour.location)} · ${tour.days} kun · ${unitLabel(tour)}</small>
-            <small>${tour.next_date ? `${icon('calendar')} Eng yaqin sana: ${readableDate(tour.next_date, 'uz')} · ${tour.upcoming} ta sana` : `${icon('calendar')} Sana belgilanmagan`}</small>
           </div>
           <div class="inline-tags">
             ${tour.featured ? `<span class="tag tag--accent">${icon('star')} Reklamada</span>` : ''}
@@ -127,11 +122,10 @@ function imageField({ name, label, current, size, hint, category }) {
   </div>`;
 }
 
-export function adminTourForm({ tour, values, translations, error, departures = [], counts, notice, today } = {}) {
+export function adminTourForm({ tour, values, translations, error, counts, notice } = {}) {
   values ??= tour ?? {
     category: 'domestic', days: 1, published: true, price_mode: 'person', sort_order: 0,
   };
-  const services = values.servicesParsed ?? parseServices(values.services);
   const heading = tour ? tour.title : 'Yangi turpaket';
   const action = `/admin/turlar/${tour ? tour.id : 'yangi'}`;
   return adminShell(heading, 'turlar', `
@@ -172,22 +166,13 @@ export function adminTourForm({ tour, values, translations, error, departures = 
             <select name="price_mode" data-price-mode>
               ${Object.entries(priceModes).map(([key, label]) => `<option value="${key}" ${selected((values.price_mode ?? 'person') === key)}>${label}</option>`).join('')}
             </select>
-            <small>«Narx so‘rov asosida» tanlansa, bron o‘rniga guruh so‘rovi formasi chiqadi.</small>
+            <small>«Narx so‘rov asosida» tanlansa, bron formasi o‘rniga telefon va aloqa tugmalari chiqadi.</small>
           </label>
           ${field('Narx (so‘m)', 'price', { price: values.price_mode === 'request' && !Number(values.price) ? '' : values.price }, 'type="number" min="1000" max="1000000000" step="1000" inputmode="numeric" data-price-input', 'Kishi boshiga yoki butun guruh uchun, narx turiga qarab.')}
         </div>
-        <div class="service-table" role="group" aria-label="Xizmatlar">
-          ${Object.entries(serviceNames).map(([key, name]) => `<div class="service-row">
-            <strong>${name}</strong>
-            <select name="service_${key}" aria-label="${name}: holati">
-              ${Object.entries(serviceStates).map(([state, label]) => `<option value="${state}" ${selected(services[key].status === state)}>${label}</option>`).join('')}
-            </select>
-            <input name="service_${key}_note" maxlength="${SERVICE_NOTE_LIMIT}" aria-label="${name}: izoh" placeholder="Izoh, masalan: kuniga 2 mahal" value="${escapeHtml(services[key].note)}">
-          </div>`).join('')}
-        </div>
         <div class="form-grid">
-          ${area('Narxga kiradi (boshqa)', 'included', values, { limit: tourTextLimits.included, help: 'Har bir bandni yangi qatorda yozing.' })}
-          ${area('Alohida to‘lanadi (boshqa)', 'excluded', values, { limit: tourTextLimits.excluded, help: 'Masalan: aviachiptalar, shaxsiy xarajatlar.' })}
+          ${area('Narxga kiradi', 'included', values, { limit: tourTextLimits.included, help: 'Har bir bandni yangi qatorda yozing. Masalan: transport, gid, tushlik.' })}
+          ${area('Alohida to‘lanadi', 'excluded', values, { limit: tourTextLimits.excluded, help: 'Masalan: aviachiptalar, shaxsiy xarajatlar.' })}
         </div>
       </section>
 
@@ -208,8 +193,8 @@ export function adminTourForm({ tour, values, translations, error, departures = 
               ${area('Qisqa tavsif', `${language}_summary`, fields, { limit: tourTextLimits.summary })}
               ${area('Sayohat dasturi', `${language}_itinerary`, fields, { limit: tourTextLimits.itinerary })}
               <div class="form-grid">
-                ${area('Narxga kiradi (boshqa)', `${language}_included`, fields, { limit: tourTextLimits.included })}
-                ${area('Alohida to‘lanadi (boshqa)', `${language}_excluded`, fields, { limit: tourTextLimits.excluded })}
+                ${area('Narxga kiradi', `${language}_included`, fields, { limit: tourTextLimits.included })}
+                ${area('Alohida to‘lanadi', `${language}_excluded`, fields, { limit: tourTextLimits.excluded })}
               </div>
             </div>
           </details>`;
@@ -232,40 +217,7 @@ export function adminTourForm({ tour, values, translations, error, departures = 
         <a class="button button--outline" href="/admin">Ortga</a>
       </div>
     </form>
-    ${tour ? departuresPanel(tour, departures, today) : `<p class="admin-lead">${icon('calendar')}<span>Safar sanalari va joylar sonini turpaket saqlangandan keyin qo‘shasiz.</span></p>`}
   `, { counts, notice });
-}
-
-function departuresPanel(tour, departures, today) {
-  const row = (departure) => `<li class="departure-row${departure.remaining <= 0 ? ' is-full' : ''}">
-    <form method="post" action="/admin/sanalar/${departure.id}" class="departure-form">
-      <label>Sana <input type="date" name="date" required value="${departure.date}"></label>
-      <label>Vaqt <input type="time" name="time" value="${escapeHtml(departure.time)}"></label>
-      <label class="wide">Yig‘ilish joyi <input name="meeting_point" maxlength="150" value="${escapeHtml(departure.meeting_point)}"></label>
-      <label>Joylar <input type="number" name="seats" min="1" max="500" required value="${departure.seats}"></label>
-      <div class="departure-stats">
-        <span>Tasdiqlangan: <b>${departure.confirmed}</b></span>
-        ${departure.pending ? `<span>Kutilmoqda: <b>${departure.pending}</b></span>` : ''}
-        <span class="${departure.remaining <= 0 ? 'seats--full' : ''}">${departure.remaining <= 0 ? 'Joylar to‘lgan' : `Bo‘sh: <b>${departure.remaining}</b>`}</span>
-      </div>
-      <div class="departure-actions">
-        <button class="button button--outline button--small" type="submit">${icon('check')} Saqlash</button>
-        <button class="button button--danger button--small" type="submit" name="delete" value="1" data-confirm="Bu sanani o‘chirasizmi? Unga bog‘langan bronlar saqlanib qoladi.">${icon('trash')}</button>
-      </div>
-    </form>
-  </li>`;
-  return `<section class="admin-panel editor" id="sanalar">
-    <h2>${icon('calendar')} Safar sanalari va joylar</h2>
-    <p class="fine-print">Har bir sana uchun joylar sonini belgilang. Bron tasdiqlanganda bo‘sh joylar avtomatik kamayadi. Joylar to‘lgan sanaga yangi bron qabul qilinmaydi. Sana kiritilmasa, mijoz sanani o‘zi tanlaydi.</p>
-    ${departures.length ? `<ul class="departure-list">${departures.map(row).join('')}</ul>` : '<p class="empty">Hozircha sana qo‘shilmagan.</p>'}
-    <form method="post" action="/admin/turlar/${tour.id}/sana" class="departure-form departure-form--new">
-      <label>Sana <input type="date" name="date" required min="${today}"></label>
-      <label>Vaqt <input type="time" name="time" value="08:00"></label>
-      <label class="wide">Yig‘ilish joyi <input name="meeting_point" maxlength="150" placeholder="TerDU bosh binosi oldi"></label>
-      <label>Joylar <input type="number" name="seats" min="1" max="500" required value="15"></label>
-      <div class="departure-actions"><button class="button button--primary button--small" type="submit">${icon('plus')} Sana qo‘shish</button></div>
-    </form>
-  </section>`;
 }
 
 function bookingRow(booking, page) {
@@ -273,8 +225,7 @@ function bookingRow(booking, page) {
     <div>
       <span class="admin-code">${booking.code}</span>
       <h3>${escapeHtml(booking.tour_title)}</h3>
-      <p>${readableDate(booking.date, 'uz')}${booking.departure_time ? ` · ${escapeHtml(booking.departure_time)}` : ''} · ${booking.people} kishi · ${money(booking.total)}</p>
-      ${booking.departure_id ? `<p class="fine-print">${booking.departure_seats ? `Sana joylari: ${booking.departure_seats}, band (tasdiqlangan): ${booking.departure_taken}` : 'Bu sana o‘chirilgan'}</p>` : ''}
+      <p>${readableDate(booking.date, 'uz')} · ${booking.people} kishi · ${money(booking.total)}</p>
       <div class="inline-tags">
         <span class="tag state--${booking.status}">${statusNames[booking.status]}</span>
         ${booking.sample ? '<span class="tag tag--sample">Sinov broni</span>' : ''}
@@ -302,103 +253,11 @@ function bookingRow(booking, page) {
 export function adminBookings(bookings, { page, hasNext, notice, error, counts }) {
   return adminShell('Bronlar', 'bronlar', `
     <div class="admin-panel">
-      <p class="fine-print">Bronni «Tasdiqlangan» qilsangiz, safar sanasidagi bo‘sh joylar shu bron kishilari soniga kamayadi. Joy yetmasa, tasdiqlash rad etiladi.</p>
+      <p class="fine-print">Mijoz bilan telefon orqali gaplashib, bron holatini shu yerda yangilang. Mijoz holatni bron kodi orqali saytda ko‘radi.</p>
       ${bookings.length ? `<ul class="admin-list">${bookings.map((booking) => bookingRow(booking, page)).join('')}</ul>`
         : '<p class="empty">Bu sahifada bronlar yo‘q.</p>'}
       ${pagination('bronlar', page, hasNext)}
     </div>
-  `, { notice, error, counts });
-}
-
-export function adminGroups(requests, { page, hasNext, notice, counts }) {
-  return adminShell('Guruh so‘rovlari', 'guruhlar', `
-    <div class="admin-panel">
-      <p class="fine-print">O‘qituvchilar va guruh rahbarlari yuborgan taklif so‘rovlari. Yangilari tepada.</p>
-      ${requests.length ? `<ul class="admin-list">${requests.map((item) => `<li class="admin-card admin-booking${item.status === 'new' ? ' is-new' : ''}">
-        <div>
-          <div class="inline-tags">
-            <span class="tag ${item.status === 'new' ? 'state--pending' : item.status === 'contacted' ? 'state--confirmed' : 'state--cancelled'}">${groupStatuses[item.status]}</span>
-            <span class="tag">${icon('users')} ${item.participants} kishi</span>
-          </div>
-          <h3>${escapeHtml(item.organization)}</h3>
-          <p><b>Dastur:</b> ${item.tour_title ? escapeHtml(item.tour_title) : 'Tanlanmagan'}</p>
-          <p><b>Taxminiy sana:</b> ${readableDate(item.travel_date, 'uz')}</p>
-          ${item.message ? `<p class="admin-message-text">${escapeHtml(item.message)}</p>` : ''}
-          <p class="fine-print">${dateTime.format(new Date(item.created_at))} · ${escapeHtml(item.language.toUpperCase())}</p>
-        </div>
-        <div class="admin-customer">
-          <strong>${escapeHtml(item.leader)}</strong>
-          <a href="${telHref(item.phone)}">${icon('phone')} ${escapeHtml(item.phone)}</a>
-          ${item.email ? `<a href="mailto:${escapeHtml(item.email)}">${icon('mail')} ${escapeHtml(item.email)}</a>` : ''}
-        </div>
-        <form class="update-booking" method="post" action="/admin/guruhlar/${item.id}">
-          <input type="hidden" name="page" value="${page}">
-          <label>Holati
-            <select name="status">
-              ${Object.entries(groupStatuses).map(([key, label]) => `<option value="${key}" ${selected(key === item.status)}>${label}</option>`).join('')}
-            </select>
-          </label>
-          <button class="button button--outline button--small" type="submit">${icon('check')} Saqlash</button>
-        </form>
-      </li>`).join('')}</ul>` : '<p class="empty">Hozircha guruh so‘rovlari yo‘q.</p>'}
-      ${pagination('guruhlar', page, hasNext)}
-    </div>
-  `, { notice, counts });
-}
-
-const tourOptions = (tours, current) => tours.map((tour) => `<option value="${tour.id}" ${selected(tour.id === current)}>${escapeHtml(tour.title)}</option>`).join('');
-
-export function adminReviews(reviews, { tours, page, hasNext, notice, error, counts, values = {} }) {
-  return adminShell('Sayohatchilar fikrlari', 'fikrlar', `
-    <div class="admin-panel">
-      <p class="fine-print">Mijozlar bron sahifasidan fikr yuboradi. Fikr faqat «Tasdiqlangan» holatida tur sahifasida chiqadi. Kerak bo‘lsa, fikrni boshqa turga biriktiring.</p>
-      ${reviews.length ? `<ul class="admin-list">${reviews.map((review) => `<li class="admin-card admin-review${review.status === 'pending' ? ' is-new' : ''}">
-        <div>
-          <div class="inline-tags">
-            <span class="tag ${review.status === 'approved' ? 'state--confirmed' : review.status === 'pending' ? 'state--pending' : 'state--cancelled'}">${reviewStatuses[review.status]}</span>
-            ${review.photos.length ? `<span class="tag ${review.photo_consent ? '' : 'tag--warn'}">${icon('image')} ${review.photos.length} ta surat${review.photo_consent ? ' · rozilik bor' : ' · rozilik yo‘q'}</span>` : ''}
-            ${review.booking_code ? `<span class="tag">${review.booking_code}</span>` : '<span class="tag">Admin qo‘shgan</span>'}
-          </div>
-          <blockquote class="admin-message-text">${escapeHtml(review.text)}</blockquote>
-          <p><b>${escapeHtml(review.name)}</b> · ${dateTime.format(new Date(review.created_at))}</p>
-          ${review.photos.length ? `<div class="review-photos">${review.photos.map((photo) => `<a href="${escapeHtml(photo)}" target="_blank" rel="noopener"><img src="${escapeHtml(photo)}" alt="Sayohatchi surati" loading="lazy"></a>`).join('')}</div>` : ''}
-        </div>
-        <form class="update-booking" method="post" action="/admin/fikrlar/${review.id}">
-          <input type="hidden" name="page" value="${page}">
-          <label>Turpaket
-            <select name="tour">${tourOptions(tours, review.tour_id)}</select>
-          </label>
-          <label>Holati
-            <select name="status">
-              ${Object.entries(reviewStatuses).map(([key, label]) => `<option value="${key}" ${selected(key === review.status)}>${label}</option>`).join('')}
-            </select>
-          </label>
-          <div class="departure-actions">
-            <button class="button button--outline button--small" type="submit">${icon('check')} Saqlash</button>
-            <button class="button button--danger button--small" type="submit" name="delete" value="1" data-confirm="Fikr va uning suratlari o‘chiriladi. Davom etasizmi?">${icon('trash')}</button>
-          </div>
-        </form>
-      </li>`).join('')}</ul>` : '<p class="empty">Hozircha fikrlar yo‘q.</p>'}
-      ${pagination('fikrlar', page, hasNext)}
-    </div>
-    <section class="admin-panel editor" id="fikr-qoshish">
-      <h2>${icon('plus')} Fikr qo‘shish</h2>
-      <p class="fine-print">Mijoz fikrini Telegram yoki telefon orqali olgan bo‘lsangiz, shu yerdan qo‘shing. Suratlarni faqat egasining roziligi bilan yuklang.</p>
-      <form method="post" enctype="multipart/form-data" action="/admin/fikrlar/yangi" class="stack-form">
-        <div class="form-grid">
-          <label>Turpaket <select name="tour" required>${tourOptions(tours, values.tour)}</select></label>
-          ${field('Sayohatchi ismi', 'name', values, 'required maxlength="80"')}
-        </div>
-        ${area('Fikr matni', 'text', values, { limit: 800, required: true })}
-        <label>Suratlar (3 tagacha, har biri 5 MB gacha)
-          <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple data-preview-list="admin-review-previews">
-        </label>
-        <div class="upload-previews" id="admin-review-previews"></div>
-        <label class="checkbox"><input type="checkbox" name="consent" ${checked(values.consent)}> Sayohatchi suratlarni saytda e’lon qilishga rozilik bergan</label>
-        <label class="checkbox"><input type="checkbox" name="approve" checked> Darhol tasdiqlash</label>
-        <button class="button button--primary" type="submit">${icon('check')} Qo‘shish</button>
-      </form>
-    </section>
   `, { notice, error, counts });
 }
 

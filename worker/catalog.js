@@ -1,6 +1,6 @@
 import { surxondaryoTours } from './surxondaryo-tours.js';
 import { previous3dSummary, previousTermezItinerary, termezLiveTour } from './termez-tour.js';
-import { programTours, sampleTourDetails } from './catalog-programs.js';
+import { programTours, sampleTourExtras } from './catalog-programs.js';
 
 export const sampleTours = [
   {
@@ -44,9 +44,8 @@ const expansionKey = 'catalog_surxondaryo_expanded';
 // The six-site Termez tour with the route map. It is added once, so it stays deleted or
 // edited if the admin changes it later.
 const termezKey = 'catalog_termiz_live';
-// Guide services, education trips and price details for the sample tours.
+// Guide services, education trips and what the sample tours leave out of the price.
 const programsKey = 'catalog_programs';
-const seedIncluded = new Map([...sampleTours, ...surxondaryoTours].map((tour) => [tour.id, tour.included]));
 const featuredIds = new Set(['termiz-6-yonalish', 'boysun', 'istanbul', 'tbilisi']);
 
 export async function ensureCatalog(db) {
@@ -66,13 +65,13 @@ export async function ensureCatalog(db) {
   const createdAt = new Date().toISOString();
   const inserts = tours.map((tour) => db.prepare(`
     INSERT INTO tours
-      (id, title, category, location, days, price, price_mode, audience, summary, itinerary, included, services,
+      (id, title, category, location, days, price, price_mode, audience, summary, itinerary, included, excluded,
         image, sample, published, featured, sort_order, created_at, translations)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?)
     ON CONFLICT(id) DO NOTHING
   `).bind(
     tour.id, tour.title, tour.category, tour.location, tour.days, tour.price, tour.price_mode ?? 'person',
-    tour.audience ?? '', tour.summary, tour.itinerary, tour.included, JSON.stringify(tour.services ?? {}),
+    tour.audience ?? '', tour.summary, tour.itinerary, tour.included, tour.excluded ?? '',
     tour.image ?? '', Number(featuredIds.has(tour.id)), tour.sortOrder, createdAt,
     tour.translations ? JSON.stringify(tour.translations) : null,
   ));
@@ -85,14 +84,9 @@ export async function ensureCatalog(db) {
     JSON.stringify(termezLiveTour.translations), termezLiveTour.id, previousTermezItinerary,
   )];
   const details = done.has(programsKey) ? [] : [
-    // The service list repeats the seed "included" lines, so an unedited seed text is dropped.
-    ...Object.entries(sampleTourDetails).map(([id, extra]) => db.prepare(`
-      UPDATE tours SET services = ?, excluded = ?,
-        included = CASE WHEN included = ? THEN '' ELSE included END,
-        translations = CASE WHEN included = ? AND translations IS NOT NULL
-          THEN json_remove(translations, '$.en.included', '$.de.included') ELSE translations END
-      WHERE id = ? AND sample = 1 AND services = '{}'
-    `).bind(JSON.stringify(extra.services), extra.excluded ?? '', seedIncluded.get(id) ?? null, seedIncluded.get(id) ?? null, id)),
+    ...Object.entries(sampleTourExtras).map(([id, excluded]) => db.prepare(`
+      UPDATE tours SET excluded = ? WHERE id = ? AND sample = 1 AND excluded = ''
+    `).bind(excluded, id)),
     db.prepare('UPDATE tours SET summary = ?, included = ?, translations = ? WHERE id = ? AND summary = ?').bind(
       termezLiveTour.summary, termezLiveTour.included, JSON.stringify(termezLiveTour.translations),
       termezLiveTour.id, previous3dSummary,

@@ -39,7 +39,11 @@ GitHub’dan avtomatik deploy sozlanganda Cloudflare Workers Builds’da
 Build o‘zgaruvchilarida `UNISTAY_D1_DATABASE_ID` qiymatini belgilang,
 build buyrug‘i uchun `npm run build:cloudflare`, deploy uchun esa
 `npx wrangler deploy --config dist/server/wrangler.cloudflare.json` ishlating.
-D1 migratsiyalarini deploydan oldin alohida boshqaring.
+Worker yangi versiya chiqqach birinchi so‘rovdayoq bazadagi yetishmayotgan
+o‘zgarishni (`worker/schema-upgrade.js` ro‘yxatidagi migratsiyalarni) o‘zi bitta
+tranzaksiyada qo‘llaydi va Wrangler tarixiga yozib qo‘yadi, shuning uchun deploydan
+oldin qo‘lda buyruq bajarish shart emas. Yangi migratsiya qo‘shilganda uni shu
+ro‘yxatga ham kiriting.
 
 ## Ma’lumotlar va o‘tish
 

@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, writeFile, cp } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile, cp, rm } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { build } from 'esbuild';
 
@@ -47,6 +47,8 @@ await build({
   format: 'esm',
   outfile: 'dist/server/index.js',
   target: 'es2023',
+  // Migration files are bundled as text so the Worker can upgrade an older database itself.
+  loader: { '.sql': 'text' },
   plugins: [{
     name: 'unistay-assets',
     setup(builder) {
@@ -61,6 +63,8 @@ await build({
 
 await mkdir('dist/.openai', { recursive: true });
 await writeFile('dist/.openai/hosting.json', JSON.stringify(manifest, null, 2) + '\n');
+// Start clean so a migration file removed from drizzle/ is not left behind in dist/.
+await rm('dist/drizzle', { recursive: true, force: true });
 await cp('drizzle', 'dist/drizzle', { recursive: true });
 await writeFile('dist/server/wrangler.json', JSON.stringify({
   name: 'unistay',

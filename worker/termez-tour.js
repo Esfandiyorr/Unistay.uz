@@ -23,7 +23,7 @@ export const termezLiveTour = {
     '15:50 · Termiz ota — Al-Hakim at-Termiziy ziyoratgohi.',
     '17:35 · Mehmonxonaga qaytish. Vaqtlar taxminiy; yodgorlik chiptalari alohida to‘lanadi.',
   ].join('\n'),
-  included: 'Marshrut xaritasi va soatma-soat sayohat rejasi',
+  included: 'Mehmonxonadan olib ketish va qaytarish\nMahalliy gid\nMarshrut xaritasi va soatma-soat sayohat rejasi',
   translations: {
     en: {
       title: 'Termez in a Day: 6 Historic Sites',
@@ -40,7 +40,7 @@ export const termezLiveTour = {
         '15:50 · Termiz Ota — shrine of Al-Hakim at-Termizi.',
         '17:35 · Back at the hotel. Times are approximate; site admission is paid separately.',
       ].join('\n'),
-      included: 'Route map and hour-by-hour plan',
+      included: 'Hotel pick-up and drop-off\nLocal guide\nRoute map and hour-by-hour plan',
     },
     de: {
       title: 'Termiz an einem Tag: 6 historische Orte',
@@ -57,7 +57,7 @@ export const termezLiveTour = {
         '15:50 · Termiz Ota – Heiligtum von Al-Hakim at-Termizi.',
         '17:35 · Rückkehr zum Hotel. Zeiten sind Richtwerte; Eintritte werden separat bezahlt.',
       ].join('\n'),
-      included: 'Routenkarte und Stundenplan',
+      included: 'Abholung und Rückfahrt zum Hotel\nOrtskundige Reiseleitung\nRoutenkarte und Stundenplan',
     },
   },
 };

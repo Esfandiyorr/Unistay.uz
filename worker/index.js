@@ -1,33 +1,30 @@
-import { duration, languageFor, localizedPath, translate } from './i18n.js';
+import { duration, languageFor, localizedPath } from './i18n.js';
 import {
   bookingTitle, localizeTour, requiredTourText, tourTextLimits, translatedTourFields,
 } from './tour-text.js';
 import { assets } from 'unistay:assets';
 import { ensureCatalog } from './catalog.js';
+import { ensureSchema } from './schema-upgrade.js';
 import { cloudflareAdminAccessError } from './admin-access.js';
 import {
-  adminBookings, adminGroups, adminHomeMedia, adminMessages, adminPayment, adminReviews, adminTourForm, adminTours,
-  groupStatuses, reviewStatuses,
+  adminBookings, adminHomeMedia, adminMessages, adminPayment, adminTourForm, adminTours,
 } from './admin-views.js';
 import { messageLimits } from './contact.js';
-import { homeMedia, homeMediaSlots, MEDIA_PATH, saveHomeMedia } from './settings.js';
-import { priceModes, SERVICE_NOTE_LIMIT, serviceNames, serviceStates } from './services.js';
+import { homeMedia, homeMediaSlots, saveHomeMedia } from './settings.js';
+import { priceModes } from './services.js';
 import {
-  bookingResult, categoryNames, groupRequestPage, home, infoPage, lookupPage, placesCatalog, priceParts, statusNames,
-  tourDetail,
+  bookingResult, categoryNames, home, infoPage, lookupPage, placesCatalog, priceParts, statusNames, tourDetail,
 } from './views.js';
 
 const MB = 1024 * 1024;
 const MAX_PHOTO = 5 * MB;
 const MAX_AUDIO = 16 * MB;
 const MAX_FORM = 48 * 1024;
-const MAX_REVIEW_PHOTOS = 3;
 const PER_PAGE = 25;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_RE = /^US(?:-[A-HJ-NP-Z2-9]{4}){4}$/;
 const ID_RE = /^[a-z0-9-]{1,64}$/;
 const NUMBER_RE = /^\d{1,12}$/;
-const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const MEDIA_RE = /^\/media\/([a-f0-9-]{36}\.(?:jpg|png|webp|mp3))$/;
 const todayFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tashkent', dateStyle: 'short' });
 const mediaTypes = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', mp3: 'audio/mpeg' };
@@ -205,15 +202,6 @@ async function removeMedia(env, ...paths) {
   if (keys.length) await env.BUCKET.delete(keys).catch(() => {});
 }
 
-function parsePhotos(value) {
-  try {
-    const photos = JSON.parse(value ?? '[]');
-    return Array.isArray(photos) ? photos.filter((photo) => typeof photo === 'string' && MEDIA_PATH.test(photo)) : [];
-  } catch {
-    return [];
-  }
-}
-
 // ---------- Public data ----------
 
 async function paymentSettings(db) {
@@ -225,25 +213,6 @@ async function paymentSettings(db) {
   } catch {
     return null;
   }
-}
-
-const remainingSql = `d.seats - coalesce((
-  SELECT sum(b.people) FROM bookings b WHERE b.departure_id = d.id AND b.status = 'confirmed'
-), 0)`;
-
-async function upcomingDepartures(db, tourId) {
-  return list(db.prepare(`
-    SELECT d.id, d.date, d.time, d.meeting_point, d.seats, ${remainingSql} AS remaining
-    FROM departures d WHERE d.tour_id = ? AND d.date >= ? ORDER BY d.date, d.time LIMIT 20
-  `).bind(tourId, today()));
-}
-
-async function approvedReviews(db, tourId) {
-  const rows = await list(db.prepare(`
-    SELECT name, text, photos, photo_consent, created_at FROM reviews
-    WHERE tour_id = ? AND status = 'approved' ORDER BY created_at DESC, id DESC LIMIT 12
-  `).bind(tourId));
-  return rows.map((row) => ({ ...row, photos: row.photo_consent ? parsePhotos(row.photos) : [] }));
 }
 
 function telegramShare(url, tour, language) {
@@ -258,18 +227,13 @@ async function showTour(db, url, id, options = {}) {
   const tour = await db.prepare('SELECT * FROM tours WHERE id = ? AND published = 1').bind(id).first();
   if (!tour) return notFound('Bu turpaket katalogda mavjud emas.', language);
   const localized = localizeTour(tour, language);
-  const [departures, reviews, media, payment] = await Promise.all([
-    upcomingDepartures(db, id), approvedReviews(db, id), homeMedia(db), tour.sample ? null : paymentSettings(db),
-  ]);
+  const [media, payment] = await Promise.all([homeMedia(db), tour.sample ? null : paymentSettings(db)]);
   return html(tourDetail(localized, {
     today: today(),
     code: codeForBooking(),
     payment,
-    departures,
-    reviews,
     media,
     shareUrl: telegramShare(url, localized, language),
-    group: { sent: url.searchParams.has('sorov') },
     ...options,
   }), options.status ?? 200);
 }
@@ -277,7 +241,7 @@ async function showTour(db, url, id, options = {}) {
 async function findBooking(db, code) {
   if (!CODE_RE.test(code)) return null;
   return db.prepare(`
-    SELECT code, tour_id, tour_title, tour_translations, departure_id, date, people, customer, total, sample, status, paid
+    SELECT code, tour_id, tour_title, tour_translations, date, people, customer, total, sample, status, paid
     FROM bookings WHERE code = ?
   `).bind(code).first();
 }
@@ -288,7 +252,6 @@ async function saveBooking(db, url, id, form, language) {
   const code = clean(form, 'code', 26).toUpperCase();
   const values = {
     date: clean(form, 'date', 10),
-    departure: clean(form, 'departure', 64),
     people: clean(form, 'people', 3),
     customer: clean(form, 'customer', 100),
     phone: clean(form, 'phone', 32),
@@ -298,9 +261,10 @@ async function saveBooking(db, url, id, form, language) {
   });
   const tour = await db.prepare('SELECT id, price, price_mode, sample FROM tours WHERE id = ? AND published = 1').bind(id).first();
   if (!tour) return notFound('Bu turpaket katalogda mavjud emas.', language);
-  if (tour.price_mode === 'request') return errors('Bu dastur uchun guruh so‘rovini yuboring.');
+  if (tour.price_mode === 'request') return errors('Bu dastur narxi so‘rov asosida. Biz bilan telefon orqali bog‘laning.');
 
   if (!CODE_RE.test(code)) return errors('Bron formasini qayta yuboring.');
+  if (!dateIsValid(values.date)) return errors('Bugungi yoki undan keyingi sanani tanlang.');
   if (!inRange(values.people, 1, 20)) return errors('Kishilar soni 1 dan 20 gacha bo‘lishi kerak.');
   if (values.customer.length < 2 || values.customer.length > 100) return errors('Ism va familiyangizni kiriting.');
   if (!phoneIsValid(values.phone)) return errors('Telefon raqamini to‘g‘ri formatda kiriting.');
@@ -313,53 +277,21 @@ async function saveBooking(db, url, id, form, language) {
   const people = Number(values.people);
   const translations = "json_object('en', json_extract(t.translations, '$.en.title'), 'de', json_extract(t.translations, '$.de.title'))";
   const total = "CASE WHEN t.price_mode = 'group' THEN t.price ELSE t.price * ? END";
-  let result;
-  if (values.departure) {
-    if (!ID_RE.test(values.departure)) return errors('Safar sanasini tanlang.');
-    // The seat check and the insert are one statement, so two clients cannot take the last seats.
-    result = await db.prepare(`
-      INSERT INTO bookings (code, tour_id, tour_title, tour_translations, departure_id, date, people, customer, phone, total, sample, created_at)
-      SELECT ?, t.id, t.title, ${translations}, d.id, d.date, ?, ?, ?, ${total}, t.sample, ?
-      FROM tours t JOIN departures d ON d.tour_id = t.id
-      WHERE t.id = ? AND t.published = 1 AND t.price = ? AND t.sample = ? AND t.price_mode != 'request'
-        AND d.id = ? AND d.date >= ? AND ${remainingSql} >= ?
-      ON CONFLICT(code) DO NOTHING
-    `).bind(
-      code, people, values.customer, values.phone, people, now(),
-      id, Number(postedPrice), Number(sample), values.departure, today(), people,
-    ).run();
-  } else {
-    if (!dateIsValid(values.date)) return errors('Bugungi yoki undan keyingi sanani tanlang.');
-    result = await db.prepare(`
-      INSERT INTO bookings (code, tour_id, tour_title, tour_translations, date, people, customer, phone, total, sample, created_at)
-      SELECT ?, t.id, t.title, ${translations}, ?, ?, ?, ?, ${total}, t.sample, ?
-      FROM tours t
-      WHERE t.id = ? AND t.published = 1 AND t.price = ? AND t.sample = ? AND t.price_mode != 'request'
-        AND NOT EXISTS (SELECT 1 FROM departures d WHERE d.tour_id = t.id AND d.date >= ?)
-      ON CONFLICT(code) DO NOTHING
-    `).bind(
-      code, values.date, people, values.customer, values.phone, people, now(),
-      id, Number(postedPrice), Number(sample), today(),
-    ).run();
-  }
+  const result = await db.prepare(`
+    INSERT INTO bookings (code, tour_id, tour_title, tour_translations, date, people, customer, phone, total, sample, created_at)
+    SELECT ?, t.id, t.title, ${translations}, ?, ?, ?, ?, ${total}, t.sample, ?
+    FROM tours t
+    WHERE t.id = ? AND t.published = 1 AND t.price = ? AND t.sample = ? AND t.price_mode != 'request'
+    ON CONFLICT(code) DO NOTHING
+  `).bind(
+    code, values.date, people, values.customer, values.phone, people, now(),
+    id, Number(postedPrice), Number(sample),
+  ).run();
 
   if (result.meta.changes === 0) {
     // A retry of the same form resolves to the original booking.
     const prior = await db.prepare('SELECT 1 FROM bookings WHERE code = ? AND tour_id = ?').bind(code, id).first();
-    if (!prior) {
-      if (values.departure) {
-        const departure = await db.prepare(`SELECT d.date, ${remainingSql} AS remaining FROM departures d WHERE d.id = ? AND d.tour_id = ?`)
-          .bind(values.departure, id).first();
-        if (!departure || departure.date < today()) return errors('Bu sana endi mavjud emas. Boshqa sanani tanlang.', 409);
-        if (departure.remaining <= 0) return errors('Bu sanada joylar to‘lgan. Boshqa sanani tanlang.', 409);
-        if (departure.remaining < people) {
-          return errors(`${translate(language, 'Bu sanada bo‘sh joy yetarli emas. Qolgan joylar')}: ${departure.remaining}.`, 409);
-        }
-      } else if ((await upcomingDepartures(db, id)).length) {
-        return errors('Safar sanasini tanlang.', 409);
-      }
-      return errors('Turpaket yangilandi. Narxni tekshirib, qayta yuboring.', 409);
-    }
+    if (!prior) return errors('Turpaket yangilandi. Narxni tekshirib, qayta yuboring.', 409);
   }
   return redirect(localizedPath(`/bron/${code}`, language));
 }
@@ -400,111 +332,11 @@ async function saveMessage(db, url, form, language) {
   return redirect(localizedPath('/?yuborildi=1#aloqa', language));
 }
 
-const groupTours = (db) => list(db.prepare(`
-  SELECT id, title, translations FROM tours
-  WHERE published = 1 AND (category = 'education' OR price_mode = 'request') ORDER BY sort_order, created_at DESC
-`));
-
-async function saveGroupRequest(db, url, form, language) {
-  const values = {
-    tour: clean(form, 'tour', 64),
-    organization: clean(form, 'organization', 150),
-    leader: clean(form, 'leader', 100),
-    participants: clean(form, 'participants', 4),
-    travel_date: clean(form, 'travel_date', 10),
-    phone: clean(form, 'phone', 32),
-    email: clean(form, 'email', 120),
-    message: clean(form, 'message', 1500),
-  };
-  const fromTour = clean(form, 'origin', 4) === 'tour' && ID_RE.test(values.tour);
-  const done = fromTour ? localizedPath(`/turlar/${values.tour}?sorov=1#guruh-sorovi`, language)
-    : localizedPath('/guruh-sorovi?yuborildi=1', language);
-  if (clean(form, 'website', 200)) return redirect(done);
-
-  const tour = values.tour && ID_RE.test(values.tour)
-    ? await db.prepare('SELECT id, title FROM tours WHERE id = ? AND published = 1').bind(values.tour).first() : null;
-  let error;
-  if (values.tour && !tour) error = 'Dasturni ro‘yxatdan tanlang.';
-  else if (values.organization.length < 2 || values.organization.length > 150) error = 'Ta’lim muassasasi yoki tashkilot nomini kiriting.';
-  else if (values.leader.length < 2 || values.leader.length > 100) error = 'Guruh rahbarining ismini kiriting.';
-  else if (!inRange(values.participants, 1, 1000)) error = 'Qatnashchilar soni 1 dan 1000 gacha bo‘lishi kerak.';
-  else if (!dateIsValid(values.travel_date)) error = 'Taxminiy sana bugundan keyin bo‘lishi kerak.';
-  else if (!phoneIsValid(values.phone)) error = 'Telefon raqamini to‘g‘ri formatda kiriting.';
-  else if (values.email && (values.email.length > 120 || !emailIsValid(values.email))) error = 'Email manzilini tekshiring.';
-  else if (values.message.length > 1500) error = 'Izohni qisqartiring (1500 belgigacha).';
-  if (error) {
-    if (fromTour && tour) {
-      return showTour(db, url, tour.id, { language, status: 400, group: { values, error } });
-    }
-    const tours = (await groupTours(db)).map((item) => localizeTour(item, language));
-    return html(groupRequestPage({ tours, values, error, language, today: today() }), 400);
-  }
-
-  await db.prepare(`
-    INSERT INTO group_requests (tour_id, tour_title, organization, leader, phone, email, participants, travel_date, message, language, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).bind(
-    tour?.id ?? null, tour?.title ?? '', values.organization, values.leader, values.phone, values.email,
-    Number(values.participants), values.travel_date, values.message, language, now(),
-  ).run();
-  return redirect(done);
-}
-
-async function bookingPage(db, code, language, { reviewState, status = 200 } = {}) {
+async function bookingPage(db, code, language) {
   const booking = await findBooking(db, code);
   if (!booking) return notFound('Bu bron kodi topilmadi.', language);
-  const [departure, review, payment] = await Promise.all([
-    booking.departure_id ? db.prepare('SELECT time, meeting_point FROM departures WHERE id = ?').bind(booking.departure_id).first() : null,
-    db.prepare('SELECT status FROM reviews WHERE booking_code = ?').bind(booking.code).first(),
-    !booking.sample && !booking.paid && booking.status !== 'cancelled' ? paymentSettings(db) : null,
-  ]);
-  return html(bookingResult({ ...booking, tour_title: bookingTitle(booking, language) }, payment, language, {
-    departure,
-    review,
-    reviewState,
-    canReview: booking.status === 'confirmed' && booking.date <= today(),
-  }), status);
-}
-
-async function reviewPhotos(form, { consent }) {
-  const files = form.getAll('photos').filter(hasFile);
-  if (files.length > MAX_REVIEW_PHOTOS) return { error: '3 tagacha surat yuklash mumkin.' };
-  if (files.length && !consent) return { error: 'Suratlarni e’lon qilish uchun rozilik belgisini qo‘ying.' };
-  const uploads = [];
-  for (const file of files) {
-    const upload = await readUpload(file);
-    if (upload.error) return { error: upload.error };
-    uploads.push(upload);
-  }
-  return { uploads };
-}
-
-async function saveReview(env, code, form, language) {
-  const db = env.DB;
-  const booking = await findBooking(db, code);
-  if (!booking) return notFound('Bu bron kodi topilmadi.', language);
-  const values = { name: clean(form, 'name', 80), text: clean(form, 'text', 800), consent: form.has('consent') };
-  const back = localizedPath(`/bron/${booking.code}#fikr`, language);
-  if (booking.status !== 'confirmed' || booking.date > today()) return redirect(back);
-  if (await db.prepare('SELECT 1 FROM reviews WHERE booking_code = ?').bind(booking.code).first()) return redirect(back);
-
-  const invalid = (error) => bookingPage(db, booking.code, language, { reviewState: { values, error }, status: 400 });
-  if (values.name.length < 2 || values.name.length > 80) return invalid('Ismingizni kiriting.');
-  if (values.text.length < 10 || values.text.length > 800) return invalid('Fikringizni yozing (10–800 belgi).');
-  const { uploads, error } = await reviewPhotos(form, values);
-  if (error) return invalid(error);
-  const photos = [];
-  for (const upload of uploads) photos.push(await storeUpload(env, upload));
-  const result = await db.prepare(`
-    INSERT INTO reviews (tour_id, booking_code, name, text, photos, photo_consent, status, created_at)
-    SELECT ?, ?, ?, ?, ?, ?, 'pending', ? WHERE EXISTS (SELECT 1 FROM tours WHERE id = ?)
-      AND NOT EXISTS (SELECT 1 FROM reviews WHERE booking_code = ?)
-  `).bind(
-    booking.tour_id, booking.code, values.name, values.text, JSON.stringify(photos), Number(values.consent), now(),
-    booking.tour_id, booking.code,
-  ).run();
-  if (!result.meta.changes) await removeMedia(env, ...photos);
-  return redirect(back);
+  const payment = !booking.sample && !booking.paid && booking.status !== 'cancelled' ? await paymentSettings(db) : null;
+  return html(bookingResult({ ...booking, tour_title: bookingTitle(booking, language) }, payment, language));
 }
 
 // ---------- Admin ----------
@@ -527,8 +359,6 @@ async function adminDenial(request, env, access) {
 const adminCounts = (db) => db.prepare(`
   SELECT
     (SELECT count(*) FROM bookings WHERE status = 'pending') AS bookings,
-    (SELECT count(*) FROM group_requests WHERE status = 'new') AS groups,
-    (SELECT count(*) FROM reviews WHERE status = 'pending') AS reviews,
     (SELECT count(*) FROM contact_messages WHERE handled = 0) AS messages
 `).first();
 
@@ -538,22 +368,10 @@ function pageNumber(value) {
   return value && inRange(value, 1, 1000000) ? Number(value) : 1;
 }
 
-async function adminDepartures(db, tourId) {
-  const rows = await list(db.prepare(`
-    SELECT d.*,
-      coalesce(sum(CASE WHEN b.status = 'confirmed' THEN b.people END), 0) AS confirmed,
-      coalesce(sum(CASE WHEN b.status = 'pending' THEN b.people END), 0) AS pending
-    FROM departures d LEFT JOIN bookings b ON b.departure_id = d.id
-    WHERE d.tour_id = ? GROUP BY d.id ORDER BY d.date, d.time
-  `).bind(tourId));
-  return rows.map((row) => ({ ...row, remaining: row.seats - row.confirmed }));
-}
-
 async function tourEditor(db, id, { error, notice, status = 200 } = {}) {
   const tour = await db.prepare('SELECT * FROM tours WHERE id = ?').bind(id).first();
   if (!tour) return notFound('Bu turpaket topilmadi.');
-  const [departures, counts] = await Promise.all([adminDepartures(db, id), adminCounts(db)]);
-  return html(adminTourForm({ tour, departures, counts, error, notice, today: today() }), status);
+  return html(adminTourForm({ tour, counts: await adminCounts(db), error, notice }), status);
 }
 
 async function saveTour(env, id, form) {
@@ -562,10 +380,6 @@ async function saveTour(env, id, form) {
   const tour = isNew ? undefined : await db.prepare('SELECT * FROM tours WHERE id = ?').bind(id).first();
   if (!isNew && !tour) return notFound();
   const text = Object.fromEntries(Object.entries(tourTextLimits).map(([key, limit]) => [key, clean(form, key, limit)]));
-  const servicesParsed = Object.fromEntries(Object.keys(serviceNames).map((key) => [key, {
-    status: clean(form, `service_${key}`, 10),
-    note: clean(form, `service_${key}_note`, SERVICE_NOTE_LIMIT),
-  }]));
   const values = {
     ...text,
     category: clean(form, 'category', 15),
@@ -577,7 +391,6 @@ async function saveTour(env, id, form) {
     published: form.has('published'),
     featured: form.has('featured'),
     illustration: form.has('illustration'),
-    servicesParsed,
   };
   const limits = Object.entries(tourTextLimits);
   const translations = Object.fromEntries(['en', 'de'].map((language) => {
@@ -588,8 +401,7 @@ async function saveTour(env, id, form) {
     }))];
   }));
   const counts = await adminCounts(db);
-  const departures = tour ? await adminDepartures(db, id) : [];
-  const invalid = (error) => html(adminTourForm({ tour, values, translations, error, counts, departures, today: today() }), 400);
+  const invalid = (error) => html(adminTourForm({ tour, values, translations, error, counts }), 400);
 
   if (requiredTourText.some((key) => !values[key])) return invalid('Nom, manzil, qisqa tavsif va sayohat dasturini to‘ldiring.');
   if (limits.some(([key, limit]) => values[key].length > limit)) return invalid('Matnni qisqartiring: ba’zi maydonlar juda uzun.');
@@ -602,9 +414,6 @@ async function saveTour(env, id, form) {
   if (values.price_mode === 'request') values.price = inRange(values.price, 1000, 1000000000) ? values.price : '0';
   else if (!inRange(values.price, 1000, 1000000000)) return invalid('Narx 1 000 dan 1 000 000 000 so‘mgacha bo‘lishi kerak.');
   if (!inRange(values.sort_order, 0, 9999)) return invalid('Tartib raqami 0 dan 9999 gacha bo‘lishi kerak.');
-  if (Object.values(servicesParsed).some((service) => !inEnum(serviceStates, service.status) || service.note.length > SERVICE_NOTE_LIMIT)) {
-    return invalid('Xizmatlar holatini tanlang va izohni qisqartiring.');
-  }
 
   // Check both files before storing either.
   const uploads = {};
@@ -619,15 +428,13 @@ async function saveTour(env, id, form) {
   const background = uploads.background ? await storeUpload(env, uploads.background)
     : form.has('remove_background') ? '' : tour?.background ?? '';
 
-  const services = JSON.stringify(Object.fromEntries(Object.entries(servicesParsed)
-    .filter(([, service]) => service.status !== 'none' || service.note)));
   const fields = [
     values.title, values.category, values.location, Number(values.days), Number(values.price), values.price_mode,
-    values.audience, values.summary, values.itinerary, values.included, values.excluded, services, image, background,
+    values.audience, values.summary, values.itinerary, values.included, values.excluded, image, background,
     Number(values.illustration), Number(values.sample), Number(values.published), Number(values.featured),
     Number(values.sort_order), JSON.stringify(translations),
   ];
-  const columns = 'title, category, location, days, price, price_mode, audience, summary, itinerary, included, excluded, services, image, background, illustration, sample, published, featured, sort_order, translations';
+  const columns = 'title, category, location, days, price, price_mode, audience, summary, itinerary, included, excluded, image, background, illustration, sample, published, featured, sort_order, translations';
   let tourId = id;
   if (isNew) {
     tourId = crypto.randomUUID();
@@ -641,54 +448,10 @@ async function saveTour(env, id, form) {
   return redirect(`/admin/turlar/${tourId}?saqlandi=1`);
 }
 
-async function saveDeparture(db, { tourId, departureId, form }) {
-  const values = {
-    date: clean(form, 'date', 10),
-    time: clean(form, 'time', 5),
-    meeting_point: clean(form, 'meeting_point', 150),
-    seats: clean(form, 'seats', 3),
-  };
-  if (departureId) {
-    const departure = await db.prepare('SELECT tour_id FROM departures WHERE id = ?').bind(departureId).first();
-    if (!departure) return notFound('Bu sana topilmadi.');
-    tourId = departure.tour_id;
-    if (form.has('delete')) {
-      const used = await db.prepare("SELECT count(*) AS n FROM bookings WHERE departure_id = ? AND status != 'cancelled'").bind(departureId).first();
-      if (used.n) return tourEditor(db, tourId, { status: 409, error: 'Bu sanada faol bronlar bor. Avval ularni bekor qiling yoki sanani tahrirlang.' });
-      await db.prepare('DELETE FROM departures WHERE id = ?').bind(departureId).run();
-      return redirect(`/admin/turlar/${tourId}?saqlandi=1#sanalar`);
-    }
-  } else if (!await db.prepare('SELECT 1 FROM tours WHERE id = ?').bind(tourId).first()) {
-    return notFound('Bu turpaket topilmadi.');
-  }
-  const invalid = (error) => tourEditor(db, tourId, { error, status: 400 });
-  if (departureId ? !dateFormatIsValid(values.date) : !dateIsValid(values.date)) return invalid('Safar sanasi bugundan oldin bo‘lmasin.');
-  if (values.time && !TIME_RE.test(values.time)) return invalid('Jo‘nash vaqtini SS:DD ko‘rinishida kiriting.');
-  if (values.meeting_point.length > 150) return invalid('Yig‘ilish joyini qisqartiring.');
-  if (!inRange(values.seats, 1, 500)) return invalid('Joylar soni 1 dan 500 gacha bo‘lishi kerak.');
-
-  if (departureId) {
-    const result = await db.prepare(`
-      UPDATE departures SET date = ?, time = ?, meeting_point = ?, seats = ?
-      WHERE id = ? AND ? >= coalesce((SELECT sum(people) FROM bookings WHERE departure_id = ? AND status = 'confirmed'), 0)
-    `).bind(values.date, values.time, values.meeting_point, Number(values.seats), departureId, Number(values.seats), departureId).run();
-    if (!result.meta.changes) return invalid('Joylar soni tasdiqlangan bronlardagi kishilar sonidan kam bo‘lmasin.');
-    await db.prepare('UPDATE bookings SET date = ? WHERE departure_id = ?').bind(values.date, departureId).run();
-  } else {
-    await db.prepare('INSERT INTO departures (id, tour_id, date, time, meeting_point, seats, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .bind(crypto.randomUUID(), tourId, values.date, values.time, values.meeting_point, Number(values.seats), now()).run();
-  }
-  return redirect(`/admin/turlar/${tourId}?saqlandi=1#sanalar`);
-}
-
 async function bookingsPage(db, page, { notice, error, status = 200 } = {}) {
   const [bookings, counts] = await Promise.all([
-    list(db.prepare(`
-      SELECT b.*, d.time AS departure_time, d.seats AS departure_seats,
-        (SELECT coalesce(sum(b2.people), 0) FROM bookings b2 WHERE b2.departure_id = b.departure_id AND b2.status = 'confirmed') AS departure_taken
-      FROM bookings b LEFT JOIN departures d ON d.id = b.departure_id
-      ORDER BY b.created_at DESC, b.code DESC LIMIT ? OFFSET ?
-    `).bind(PER_PAGE + 1, (page - 1) * PER_PAGE)),
+    list(db.prepare('SELECT * FROM bookings ORDER BY created_at DESC, code DESC LIMIT ? OFFSET ?')
+      .bind(PER_PAGE + 1, (page - 1) * PER_PAGE)),
     adminCounts(db),
   ]);
   return html(adminBookings(bookings.slice(0, PER_PAGE), { page, hasNext: bookings.length > PER_PAGE, notice, error, counts }), status);
@@ -698,74 +461,10 @@ async function updateBooking(db, code, form) {
   const status = clean(form, 'status', 12);
   const page = pageNumber(clean(form, 'page', 7));
   if (!inEnum(statusNames, status)) return bookingsPage(db, page, { error: 'Bron uchun mavjud holatlardan birini tanlang.', status: 400 });
-  // Confirming takes seats from the departure; the check and the change are one statement.
-  const result = await db.prepare(`
-    UPDATE bookings SET status = ?, paid = CASE WHEN sample = 1 THEN 0 ELSE ? END
-    WHERE code = ? AND (
-      ? != 'confirmed' OR status = 'confirmed' OR departure_id IS NULL
-      OR people <= (SELECT ${remainingSql} FROM departures d WHERE d.id = bookings.departure_id)
-    )
-  `).bind(status, Number(form.has('paid')), code, status).run();
-  if (!result.meta.changes) {
-    const booking = await db.prepare(`
-      SELECT b.people, (SELECT ${remainingSql} FROM departures d WHERE d.id = b.departure_id) AS remaining
-      FROM bookings b WHERE b.code = ?
-    `).bind(code).first();
-    if (!booking) return notFound('Bu bron topilmadi.');
-    return bookingsPage(db, page, {
-      status: 409,
-      error: booking.remaining === null ? `${code}: bu bronning safar sanasi o‘chirilgan.`
-        : `${code} tasdiqlanmadi: sanada ${Math.max(booking.remaining, 0)} ta bo‘sh joy qoldi, bronda ${booking.people} kishi. Joylar sonini oshiring yoki boshqa bronni bekor qiling.`,
-    });
-  }
+  const result = await db.prepare('UPDATE bookings SET status = ?, paid = CASE WHEN sample = 1 THEN 0 ELSE ? END WHERE code = ?')
+    .bind(status, Number(form.has('paid')), code).run();
+  if (!result.meta.changes) return notFound('Bu bron topilmadi.');
   return redirect(`/admin?bolim=bronlar&sahifa=${page}&saqlandi=1`);
-}
-
-async function reviewsPage(db, page, { notice, error, values, status = 200 } = {}) {
-  const [reviews, tours, counts] = await Promise.all([
-    list(db.prepare(`
-      SELECT * FROM reviews ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, created_at DESC, id DESC
-      LIMIT ? OFFSET ?
-    `).bind(PER_PAGE + 1, (page - 1) * PER_PAGE)),
-    list(db.prepare('SELECT id, title FROM tours ORDER BY category, sort_order, title')),
-    adminCounts(db),
-  ]);
-  return html(adminReviews(reviews.slice(0, PER_PAGE).map((review) => ({ ...review, photos: parsePhotos(review.photos) })), {
-    tours, page, hasNext: reviews.length > PER_PAGE, notice, error, values, counts,
-  }), status);
-}
-
-async function adminReview(env, id, form) {
-  const db = env.DB;
-  const page = pageNumber(clean(form, 'page', 7));
-  const tourId = clean(form, 'tour', 64);
-  const tourExists = ID_RE.test(tourId) && await db.prepare('SELECT 1 FROM tours WHERE id = ?').bind(tourId).first();
-  if (id === 'yangi') {
-    const values = { tour: tourId, name: clean(form, 'name', 80), text: clean(form, 'text', 800), consent: form.has('consent') };
-    const invalid = (error) => reviewsPage(db, 1, { error, values, status: 400 });
-    if (!tourExists) return invalid('Turpaketni tanlang.');
-    if (values.name.length < 2 || values.name.length > 80) return invalid('Sayohatchi ismini kiriting.');
-    if (values.text.length < 10 || values.text.length > 800) return invalid('Fikr matnini yozing (10–800 belgi).');
-    const { uploads, error } = await reviewPhotos(form, values);
-    if (error) return invalid(error);
-    const photos = [];
-    for (const upload of uploads) photos.push(await storeUpload(env, upload));
-    await db.prepare(`
-      INSERT INTO reviews (tour_id, name, text, photos, photo_consent, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).bind(tourId, values.name, values.text, JSON.stringify(photos), Number(values.consent), form.has('approve') ? 'approved' : 'pending', now()).run();
-    return redirect('/admin?bolim=fikrlar&saqlandi=1');
-  }
-  const review = await db.prepare('SELECT photos FROM reviews WHERE id = ?').bind(Number(id)).first();
-  if (!review) return notFound('Bu fikr topilmadi.');
-  if (form.has('delete')) {
-    await db.prepare('DELETE FROM reviews WHERE id = ?').bind(Number(id)).run();
-    await removeMedia(env, ...parsePhotos(review.photos));
-    return redirect(`/admin?bolim=fikrlar&sahifa=${page}&saqlandi=1`);
-  }
-  const status = clean(form, 'status', 10);
-  if (!inEnum(reviewStatuses, status) || !tourExists) return reviewsPage(db, page, { error: 'Turpaket va holatni tanlang.', status: 400 });
-  await db.prepare('UPDATE reviews SET status = ?, tour_id = ? WHERE id = ?').bind(status, tourId, Number(id)).run();
-  return redirect(`/admin?bolim=fikrlar&sahifa=${page}&saqlandi=1`);
 }
 
 async function homeMediaPage(db, { notice, error, status = 200 } = {}) {
@@ -815,10 +514,7 @@ async function adminRoute(env, url, form) {
     const counts = await db.prepare(`
       SELECT
         (SELECT coalesce(max(rowid), 0) FROM bookings) AS latest,
-        (SELECT count(*) FROM bookings WHERE status = 'pending') AS pending,
-        (SELECT coalesce(max(id), 0) FROM group_requests) AS latestGroup,
-        (SELECT count(*) FROM group_requests WHERE status = 'new') AS groups,
-        (SELECT count(*) FROM reviews WHERE status = 'pending') AS reviews
+        (SELECT count(*) FROM bookings WHERE status = 'pending') AS pending
     `).first();
     return reply(JSON.stringify(counts), 200, { 'Content-Type': 'application/json; charset=utf-8' });
   }
@@ -826,20 +522,10 @@ async function adminRoute(env, url, form) {
 
   if (form) {
     if (collection === 'turlar' && ID_RE.test(id ?? '') && extra === undefined) return saveTour(env, id, form);
-    if (collection === 'turlar' && ID_RE.test(id ?? '') && id !== 'yangi' && extra === 'sana') return saveDeparture(db, { tourId: id, form });
     if (extra !== undefined) return notFound();
-    if (collection === 'sanalar' && ID_RE.test(id ?? '')) return saveDeparture(db, { departureId: id, form });
     if (collection === 'tolov' && id === undefined) return savePayment(db, form);
     if (collection === 'bronlar' && CODE_RE.test(id ?? '')) return updateBooking(db, id, form);
     if (collection === 'bosh' && inEnum(homeMediaSlots, id ?? '')) return saveMediaSlot(env, id, form);
-    if (collection === 'fikrlar' && (id === 'yangi' || NUMBER_RE.test(id ?? ''))) return adminReview(env, id, form);
-    if (collection === 'guruhlar' && NUMBER_RE.test(id ?? '')) {
-      const status = clean(form, 'status', 10);
-      if (!inEnum(groupStatuses, status)) return notFound();
-      const result = await db.prepare('UPDATE group_requests SET status = ? WHERE id = ?').bind(status, Number(id)).run();
-      if (!result.meta.changes) return notFound('Bu so‘rov topilmadi.');
-      return redirect(`/admin?bolim=guruhlar&sahifa=${pageNumber(clean(form, 'page', 7))}&saqlandi=1`);
-    }
     if (collection === 'murojaatlar' && NUMBER_RE.test(id ?? '')) {
       const result = await db.prepare('UPDATE contact_messages SET handled = ? WHERE id = ?')
         .bind(Number(form.has('handled')), Number(id)).run();
@@ -859,7 +545,6 @@ async function adminRoute(env, url, form) {
         price_mode: category === 'education' ? 'request' : 'person', sort_order: 0,
       },
       counts: await adminCounts(db),
-      today: today(),
     }));
   }
   if (collection) return notFound();
@@ -867,18 +552,8 @@ async function adminRoute(env, url, form) {
   const section = url.searchParams.get('bolim');
   const page = pageNumber(url.searchParams.get('sahifa'));
   if (section === 'bronlar') return bookingsPage(db, page, { notice });
-  if (section === 'fikrlar') return reviewsPage(db, page, { notice });
   if (section === 'bosh') return homeMediaPage(db, { notice });
   if (section === 'tolov') return html(adminPayment({ values: await paymentSettings(db) ?? {}, notice, counts: await adminCounts(db) }));
-  if (section === 'guruhlar') {
-    const [requests, counts] = await Promise.all([
-      list(db.prepare(`
-        SELECT * FROM group_requests ORDER BY CASE status WHEN 'new' THEN 0 ELSE 1 END, created_at DESC, id DESC LIMIT ? OFFSET ?
-      `).bind(PER_PAGE + 1, (page - 1) * PER_PAGE)),
-      adminCounts(db),
-    ]);
-    return html(adminGroups(requests.slice(0, PER_PAGE), { page, hasNext: requests.length > PER_PAGE, notice, counts }));
-  }
   if (section === 'murojaatlar') {
     const [messages, counts] = await Promise.all([
       list(db.prepare('SELECT * FROM contact_messages ORDER BY handled, created_at DESC, id DESC LIMIT ? OFFSET ?')
@@ -888,12 +563,7 @@ async function adminRoute(env, url, form) {
     return html(adminMessages(messages.slice(0, PER_PAGE), { page, hasNext: messages.length > PER_PAGE, notice, counts }));
   }
   const [tours, counts, featured] = await Promise.all([
-    list(db.prepare(`
-      SELECT t.*,
-        (SELECT min(d.date) FROM departures d WHERE d.tour_id = t.id AND d.date >= ?) AS next_date,
-        (SELECT count(*) FROM departures d WHERE d.tour_id = t.id AND d.date >= ?) AS upcoming
-      FROM tours t ORDER BY t.sort_order, t.created_at DESC
-    `).bind(today(), today())),
+    list(db.prepare('SELECT * FROM tours ORDER BY sort_order, created_at DESC')),
     adminCounts(db),
     featuredCount(db),
   ]);
@@ -902,9 +572,8 @@ async function adminRoute(env, url, form) {
 
 // Largest body each form may send.
 function bodyLimit(path) {
-  if (path.startsWith('/admin/turlar/') && !path.endsWith('/sana')) return 2 * MAX_PHOTO + MAX_FORM;
+  if (path.startsWith('/admin/turlar/')) return 2 * MAX_PHOTO + MAX_FORM;
   if (path.startsWith('/admin/bosh/')) return MAX_AUDIO + MAX_FORM;
-  if (path === '/admin/fikrlar/yangi' || /^\/bron\/[^/]+\/fikr$/.test(path)) return MAX_REVIEW_PHOTOS * MAX_PHOTO + MAX_FORM;
   return MAX_FORM;
 }
 
@@ -955,14 +624,6 @@ async function handle(request, env, ctx) {
   if (path === '/murojaat' && form) return saveMessage(db, url, form, language);
   if (path === '/joylar' && !form) return html(placesCatalog(language));
 
-  if (path === '/guruh-sorovi') {
-    await ensureCatalog(db);
-    if (form) return saveGroupRequest(db, url, form, language);
-    const tours = (await groupTours(db)).map((tour) => localizeTour(tour, language));
-    const values = { tour: url.searchParams.get('tur') ?? '' };
-    return html(groupRequestPage({ tours, values, sent: url.searchParams.has('yuborildi'), language, today: today() }));
-  }
-
   if (path === '/bron-holati') {
     if (!form) return html(lookupPage({ language }));
     const code = clean(form, 'code', 32).toUpperCase();
@@ -977,17 +638,15 @@ async function handle(request, env, ctx) {
     if (form && itinerary[2]) return saveBooking(db, url, itinerary[1], form, language);
   }
 
-  const bookingPath = path.match(/^\/bron\/([A-Z0-9-]{1,32})(\/fikr)?$/);
-  if (bookingPath) {
-    if (!form && !bookingPath[2]) return bookingPage(db, bookingPath[1], language);
-    if (form && bookingPath[2]) return saveReview(env, bookingPath[1], form, language);
-  }
+  const bookingPath = path.match(/^\/bron\/([A-Z0-9-]{1,32})$/);
+  if (bookingPath && !form) return bookingPage(db, bookingPath[1], language);
   return notFound(undefined, language);
 }
 
 export default {
   async fetch(request, env, ctx) {
     try {
+      await ensureSchema(env.DB);
       const response = await handle(request, env, ctx);
       return request.method === 'HEAD' ? new Response(null, response) : response;
     } catch (error) {

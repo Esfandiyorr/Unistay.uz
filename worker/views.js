@@ -2,7 +2,7 @@ import { duration, languages, localizedPath, placesLanguages, translate } from '
 import { placeGroups } from './places.js';
 import { contact, messageLimits } from './contact.js';
 import { alert, currency, escapeHtml, icon, money } from './ui.js';
-import { parseServices, serviceNames, textLines } from './services.js';
+import { textLines } from './services.js';
 import { mapTours, termezMapSection } from './termez-map.js';
 
 export { alert, escapeHtml, icon, money };
@@ -23,8 +23,7 @@ const categoryCopy = {
 };
 export const statusNames = { pending: 'Tasdiq kutilmoqda', confirmed: 'Tasdiqlangan', cancelled: 'Bekor qilingan' };
 const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
-const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tashkent', dateStyle: 'short' });
-const ASSET_VERSION = 'unistay-2';
+const ASSET_VERSION = 'unistay-3';
 
 export const readableDate = (value, language) => {
   const [year, month, day] = value.split('-');
@@ -117,7 +116,6 @@ export function layout(title, body, {
       </address>
       <nav class="footer-links" aria-label="${t('Quyi menyu')}">
         <a href="${href('/joylar')}">${t('Turistik joylar')}</a>
-        <a href="${href('/guruh-sorovi')}">${t('Guruh uchun taklif')}</a>
         <a href="${href('/bron-holati')}">${t('Bron holati')}</a>
         <a href="/admin">${icon('lock')} ${t('Admin panel')}</a>
       </nav>
@@ -152,7 +150,7 @@ function tourCard(tour, language) {
           ${tour.sample && tour.price_mode !== 'request' ? `<small class="price-label">${t('Taxminiy narx')}</small>` : ''}
           ${priceHtml(tour, language)}
         </div>
-        <a class="card-book" href="${tourHref(tour, language, tour.price_mode === 'request' ? '#guruh-sorovi' : '#bron-forma')}">${t(tour.price_mode === 'request' ? 'Taklif so‘rash' : 'Bron qilish')} ${icon('arrow')}</a>
+        <a class="card-book" href="${tourHref(tour, language, '#bron-forma')}">${t(tour.price_mode === 'request' ? 'Bog‘lanish' : 'Bron qilish')} ${icon('arrow')}</a>
       </div>
     </div>
   </article>`;
@@ -256,7 +254,7 @@ function catalogSection(tours, category, media, language) {
       <div class="panel-intro${background ? ' panel-intro--photo' : ''}">
         ${background ? `<img src="${escapeHtml(background)}" alt="" loading="lazy">` : ''}
         <div><h3>${t(categoryNames[key])}</h3><p>${t(categoryCopy[key])}</p></div>
-        ${key === 'education' ? `<a class="button button--accent" href="${escapeHtml(localizedPath('/guruh-sorovi', language))}">${icon('users')} ${t('Guruh uchun taklif so‘rash')}</a>` : ''}
+        ${key === 'education' ? `<a class="button button--accent" href="${contact.phoneHref}">${icon('phone')} ${t('Guruh uchun bog‘laning')}</a>` : ''}
       </div>
       <div class="tour-grid">
         ${matches.length ? matches.map((tour) => tourCard(tour, language)).join('') : `<p class="empty">${t('Bu bo‘limda hozircha turpaketlar yo‘q.')}</p>`}
@@ -369,25 +367,10 @@ function paymentInfo(payment, sample, language) {
   return `<div class="payment-info"><h3>${icon('wallet')}${t('To‘lov ma’lumotlari')}</h3>${content}</div>`;
 }
 
-export function priceLists(tour, language) {
-  const t = (text) => translate(language, text);
-  const services = parseServices(tour.services);
-  const included = [];
-  const extra = [];
-  for (const [key, name] of Object.entries(serviceNames)) {
-    const { status, note } = services[key];
-    const text = `<strong>${t(name)}</strong>${note && language === 'uz' ? ` — ${escapeHtml(note)}` : ''}`;
-    if (status === 'included') included.push(text);
-    if (status === 'extra') extra.push(text);
-  }
-  included.push(...lines(tour.included).map(escapeHtml));
-  extra.push(...lines(tour.excluded).map(escapeHtml));
-  return { included, extra };
-}
-
 function priceBreakdown(tour, language) {
   const t = (text) => translate(language, text);
-  const { included, extra } = priceLists(tour, language);
+  const included = lines(tour.included).map(escapeHtml);
+  const extra = lines(tour.excluded).map(escapeHtml);
   if (!included.length && !extra.length) return '';
   return `<div class="price-lists">
     ${included.length ? `<div><h3>${icon('check')} ${t('Narxga kiradi')}</h3><ul class="list-included">${included.map((item) => `<li>${item}</li>`).join('')}</ul></div>` : ''}
@@ -395,49 +378,10 @@ function priceBreakdown(tour, language) {
   </div>`;
 }
 
-function seatsText(departure, language) {
-  const t = (text) => translate(language, text);
-  if (departure.remaining <= 0) return `<span class="seats seats--full">${t('Joylar to‘lgan')}</span>`;
-  return `<span class="seats${departure.remaining <= 5 ? ' seats--few' : ''}">${t('Bo‘sh o‘rinlar')}: <b>${departure.remaining}</b> / ${departure.seats}</span>`;
-}
-
-function departureBox(departures, language) {
-  const t = (text) => translate(language, text);
-  if (!departures.length) {
-    return `<div class="departure-box departure-box--open">${icon('calendar')}<p>${t('Safar sanasi siz bilan kelishiladi. Bron formasida qulay sanani tanlang.')}</p></div>`;
-  }
-  const next = departures.find((departure) => departure.remaining > 0) ?? departures[0];
-  return `<div class="departure-box">
-    <h3>${t('Eng yaqin jo‘nash')}</h3>
-    <dl>
-      <div>${icon('calendar')}<dt>${t('Sana')}</dt><dd>${readableDate(next.date, language)}</dd></div>
-      ${next.time ? `<div>${icon('clock')}<dt>${t('Jo‘nash vaqti')}</dt><dd>${escapeHtml(next.time)}</dd></div>` : ''}
-      ${next.meeting_point ? `<div>${icon('pin')}<dt>${t('Yig‘ilish joyi')}</dt><dd>${escapeHtml(next.meeting_point)}</dd></div>` : ''}
-      <div>${icon('users')}<dt>${t('Qolgan o‘rinlar')}</dt><dd>${seatsText(next, language)}</dd></div>
-    </dl>
-    ${departures.length > 1 ? `<details class="more-dates"><summary>${t('Boshqa sanalar')} (${departures.length - 1})</summary>
-      <ul>${departures.filter((departure) => departure !== next).map((departure) => `<li><span>${readableDate(departure.date, language)}${departure.time ? ` · ${escapeHtml(departure.time)}` : ''}</span>${seatsText(departure, language)}</li>`).join('')}</ul>
-    </details>` : ''}
-  </div>`;
-}
-
-function bookingForm(tour, { departures, today, code, values, error, language }) {
+function bookingForm(tour, { today, code, values, error, language }) {
   const t = (text) => translate(language, text);
   const groupSize = /^[0-9]+$/.test(values.people ?? '') && Number(values.people) >= 1 && Number(values.people) <= 20
     ? Number(values.people) : 1;
-  const open = departures.filter((departure) => departure.remaining > 0);
-  if (departures.length && !open.length) {
-    return `<p class="alert alert--soft" role="status">${t('Barcha sanalarda joylar to‘lgan. Yangi sana uchun biz bilan bog‘laning.')}</p>`;
-  }
-  const selected = values.departure || open[0]?.id;
-  const dateField = departures.length
-    ? `<label>${t('Safar sanasi')}
-        <select name="departure" required data-departure-select>
-          ${departures.map((departure) => `<option value="${departure.id}" data-remaining="${Math.max(departure.remaining, 0)}" ${departure.remaining <= 0 ? 'disabled' : ''} ${departure.id === selected ? 'selected' : ''}>
-            ${readableDate(departure.date, language)}${departure.time ? ` · ${escapeHtml(departure.time)}` : ''} — ${departure.remaining <= 0 ? t('Joylar to‘lgan') : `${t('bo‘sh')}: ${departure.remaining}`}
-          </option>`).join('')}
-        </select></label>`
-    : `<label>${t('Safar sanasi')} <input required type="date" name="date" min="${today}" value="${escapeHtml(values.date)}"></label>`;
   const perPerson = tour.price_mode !== 'group';
   return `<form method="post" action="${localizedPath(`/turlar/${tour.id}/bron`, language)}" class="stack-form" data-booking-form
       data-price="${tour.price}" data-per-person="${perPerson ? 1 : 0}" data-currency="${currency(language)}">
@@ -446,7 +390,7 @@ function bookingForm(tour, { departures, today, code, values, error, language })
     <input type="hidden" name="price" value="${tour.price}">
     <input type="hidden" name="sample" value="${tour.sample ? 1 : 0}">
     <div class="form-grid">
-      ${dateField}
+      <label>${t('Safar sanasi')} <input required type="date" name="date" min="${today}" value="${escapeHtml(values.date)}"></label>
       <label>${t('Kishilar soni')}
         <input required type="number" name="people" value="${groupSize}" min="1" max="20" inputmode="numeric">
       </label>
@@ -459,56 +403,25 @@ function bookingForm(tour, { departures, today, code, values, error, language })
   </form>`;
 }
 
-export function groupRequestForm({ tours = [], tour, values = {}, error, language = 'uz', today }) {
+// Programs priced per group: the visitor calls or writes, there is no booking form.
+function requestContact(language) {
   const t = (text) => translate(language, text);
-  const value = (name) => escapeHtml(values[name] ?? '');
-  const choice = values.tour ?? tour?.id ?? '';
-  return `<form method="post" action="${localizedPath('/guruh-sorovi', language)}" class="stack-form group-form">
-    ${alert(error && t(error))}
-    ${tour ? `<input type="hidden" name="tour" value="${escapeHtml(tour.id)}"><input type="hidden" name="origin" value="tour">` : `<label>${t('Dastur')}
-      <select name="tour">
-        <option value="">${t('Hali tanlanmagan / boshqa dastur')}</option>
-        ${tours.map((item) => `<option value="${item.id}" ${item.id === choice ? 'selected' : ''}>${escapeHtml(item.title)}</option>`).join('')}
-      </select></label>`}
-    <label>${t('Ta’lim muassasasi yoki tashkilot')} <input required maxlength="150" name="organization" autocomplete="organization" value="${value('organization')}"></label>
-    <div class="form-grid">
-      <label>${t('Guruh rahbari (F.I.Sh.)')} <input required maxlength="100" name="leader" autocomplete="name" value="${value('leader')}"></label>
-      <label>${t('Qatnashchilar soni')} <input required type="number" min="1" max="1000" inputmode="numeric" name="participants" value="${value('participants')}"></label>
-    </div>
-    <div class="form-grid">
-      <label>${t('Taxminiy safar sanasi')} <input required type="date" min="${today}" name="travel_date" value="${value('travel_date')}"></label>
-      <label>${t('Telefon raqami')} <input required type="tel" maxlength="32" name="phone" autocomplete="tel" placeholder="+998 90 123 45 67" value="${value('phone')}"></label>
-    </div>
-    <label>${t('Email (ixtiyoriy)')} <input type="email" maxlength="120" name="email" autocomplete="email" value="${value('email')}"></label>
-    <label>${t('Qo‘shimcha izoh (ixtiyoriy)')} <textarea maxlength="1500" name="message" rows="3">${value('message')}</textarea></label>
-    <label class="visually-hidden" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
-    <button class="button button--primary full-width" type="submit">${t('Taklif so‘rash')} ${icon('send')}</button>
-  </form>`;
-}
-
-function reviewsSection(reviews, language) {
-  const t = (text) => translate(language, text);
-  if (!reviews.length) return '';
-  return `<section class="reviews" aria-labelledby="reviews-title">
-    <h2 id="reviews-title">${icon('quote')} ${t('Sayohatchilar fikrlari')}</h2>
-    <div class="review-list">
-      ${reviews.map((review) => `<figure class="review">
-        <blockquote>${escapeHtml(review.text)}</blockquote>
-        ${review.photos.length ? `<div class="review-photos">${review.photos.map((photo) => `<a href="${escapeHtml(photo)}" target="_blank" rel="noopener"><img src="${escapeHtml(photo)}" alt="${t('Sayohatchi surati')}" width="240" height="180" loading="lazy"></a>`).join('')}</div>` : ''}
-        <figcaption><strong>${escapeHtml(review.name)}</strong><span>${readableDate(localDay.format(new Date(review.created_at)), language)}</span></figcaption>
-      </figure>`).join('')}
-    </div>
-  </section>`;
+  return `<div class="request-contact">
+    <h2 id="booking-title">${t('Guruh uchun bog‘laning')}</h2>
+    <p>${t('Narx va dastur qatnashchilar soni hamda sanaga qarab kelishiladi. Qo‘ng‘iroq qiling yoki xabar yozing.')}</p>
+    <a class="button button--primary full-width" href="${contact.phoneHref}">${icon('phone')} ${contact.phone}</a>
+    <a class="button button--outline full-width" href="${escapeHtml(localizedPath('/#aloqa', language))}">${icon('message')} ${t('Xabar yozish')}</a>
+    <p class="fine-print">${t('Qabul vaqti')}: ${contact.hours}</p>
+  </div>`;
 }
 
 export function tourDetail(tour, {
-  payment, today, code, values = {}, error, language = 'uz', departures = [], reviews = [], shareUrl, media = {}, group = {},
+  payment, today, code, values = {}, error, language = 'uz', shareUrl, media = {},
 } = {}) {
   const t = (text) => translate(language, text);
   const current = `/turlar/${tour.id}`;
   const banner = tour.background || tour.image || media[`bg_${tour.category}`] || media.hero || '';
   const request = tour.price_mode === 'request';
-  const groupForm = tour.category === 'education' || request;
   return layout(`${tour.title} — UniStay`, `
     <section class="tour-hero">
       ${banner ? `<img class="tour-hero-image" src="${escapeHtml(banner)}" alt="" fetchpriority="high">` : ''}
@@ -538,12 +451,6 @@ export function tourDetail(tour, {
           <ul class="itinerary">${lines(tour.itinerary).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>
         </section>
         ${mapTours.has(tour.id) ? termezMapSection(language) : ''}
-        ${groupForm ? `<section class="story-block group-request" id="guruh-sorovi">
-          <h2>${icon('users')} ${t('Guruh uchun taklif so‘rash')}</h2>
-          <p>${t('O‘qituvchi yoki guruh rahbari qatnashchilar soni, taxminiy sana va aloqa ma’lumotlarini yuborsin. Narx va dasturni siz bilan kelishamiz.')}</p>
-          ${group.sent ? `<p class="notice" role="status">${icon('check')} ${t('So‘rovingiz qabul qilindi. Tez orada siz bilan bog‘lanamiz.')}</p>` : groupRequestForm({ tour, values: group.values, error: group.error, language, today })}
-        </section>` : ''}
-        ${reviewsSection(reviews, language)}
       </article>
       <aside class="booking-card" aria-labelledby="booking-title" id="bron-forma">
         <div class="booking-price">
@@ -551,38 +458,20 @@ export function tourDetail(tour, {
           ${priceHtml(tour, language, 'price price--large')}
         </div>
         ${priceBreakdown(tour, language)}
-        ${request ? `<a class="button button--primary full-width" href="#guruh-sorovi">${icon('users')} ${t('Guruh uchun taklif so‘rash')}</a>` : `
-        ${departureBox(departures, language)}
+        ${request ? `${alert(error && t(error))}${requestContact(language)}` : `
         <h2 id="booking-title">${t('Sayohatni bron qiling')}</h2>
-        ${bookingForm(tour, { departures, today, code, values, error, language })}
+        ${bookingForm(tour, { today, code, values, error, language })}
         ${paymentInfo(payment, tour.sample, language)}`}
       </aside>
     </div>
-    <a class="mobile-book-bar" href="${request ? '#guruh-sorovi' : '#bron-forma'}">
+    <a class="mobile-book-bar" href="#bron-forma">
       <span><strong>${priceParts(tour, language).amount}</strong>${priceParts(tour, language).unit ? `<small>${priceParts(tour, language).unit}</small>` : ''}</span>
-      <span class="button button--accent">${t(request ? 'Taklif so‘rash' : 'Bron qilish')} ${icon('arrow')}</span>
+      <span class="button button--accent">${t(request ? 'Bog‘lanish' : 'Bron qilish')} ${icon('arrow')}</span>
     </a>
   `, { description: tour.summary, language, current, bodyClass: 'page-tour' });
 }
 
-function reviewForm(booking, { values = {}, error, language }) {
-  const t = (text) => translate(language, text);
-  return `<section class="review-form-card" id="fikr">
-    <h2>${icon('star')} ${t('Safaringiz qanday o‘tdi?')}</h2>
-    <p>${t('Qisqa fikringizni yozing. Xohlasangiz, safardan 3 tagacha surat qo‘shing. Fikr admin tasdiqlagach tur sahifasida chiqadi.')}</p>
-    <form method="post" enctype="multipart/form-data" action="${localizedPath(`/bron/${booking.code}/fikr`, language)}" class="stack-form" data-photo-form>
-      ${alert(error && t(error))}
-      <label>${t('Ismingiz')} <input required maxlength="80" name="name" value="${escapeHtml(values.name ?? booking.customer?.split(' ')[0] ?? '')}"></label>
-      <label>${t('Fikringiz')} <textarea required minlength="10" maxlength="800" name="text" rows="4">${escapeHtml(values.text ?? '')}</textarea></label>
-      <label>${t('Suratlar (ixtiyoriy, 3 tagacha)')} <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple data-preview-list="review-previews"></label>
-      <div class="upload-previews" id="review-previews"></div>
-      <label class="checkbox"><input type="checkbox" name="consent" ${values.consent ? 'checked' : ''}> ${t('Suratlar va fikrimni saytda e’lon qilishga roziman.')}</label>
-      <button class="button button--primary" type="submit">${t('Fikrni yuborish')} ${icon('send')}</button>
-    </form>
-  </section>`;
-}
-
-export function bookingResult(booking, payment, language = 'uz', { departure, review, reviewState = {}, canReview = false } = {}) {
+export function bookingResult(booking, payment, language = 'uz') {
   const t = (text) => translate(language, text);
   const href = (path) => localizedPath(path, language);
   const confirmed = booking.status === 'confirmed';
@@ -605,8 +494,6 @@ export function bookingResult(booking, payment, language = 'uz', { departure, re
           <h2>${escapeHtml(booking.tour_title)}</h2>
           <dl>
             <div><dt>${t('Safar sanasi')}</dt><dd>${readableDate(booking.date, language)}</dd></div>
-            ${departure?.time ? `<div><dt>${t('Jo‘nash vaqti')}</dt><dd>${escapeHtml(departure.time)}</dd></div>` : ''}
-            ${departure?.meeting_point ? `<div><dt>${t('Yig‘ilish joyi')}</dt><dd>${escapeHtml(departure.meeting_point)}</dd></div>` : ''}
             <div><dt>${t('Kishilar soni')}</dt><dd>${booking.people}</dd></div>
             <div><dt>${t('Jami')}</dt><dd>${money(booking.total, language)}</dd></div>
             ${booking.sample ? '' : `<div><dt>${t('To‘lov holati')}</dt><dd>${t(booking.paid ? 'To‘langan' : 'Kutilmoqda')}</dd></div>`}
@@ -618,30 +505,10 @@ export function bookingResult(booking, payment, language = 'uz', { departure, re
           <p class="fine-print">${t('Holatni qayta tekshirish uchun ushbu kodni saqlab qo‘ying.')}</p>
         </section>
         ${cancelled || booking.paid ? '' : paymentInfo(payment, booking.sample, language)}
-        ${review ? `<p class="notice" role="status">${icon('check')} ${t(review.status === 'approved' ? 'Fikringiz tur sahifasida e’lon qilingan. Rahmat!' : 'Fikringiz qabul qilindi. Admin tasdiqlagach saytda chiqadi.')}</p>`
-          : canReview ? reviewForm(booking, { ...reviewState, language }) : ''}
         <a class="button button--primary full-width" href="${href(`/turlar/${booking.tour_id}`)}">${t('Tur sahifasiga o‘tish')} ${icon('arrow')}</a>
       </article>
     </section>
   `, { language, current: `/bron/${booking.code}` });
-}
-
-export function groupRequestPage({ tours, values, error, sent, language = 'uz', today }) {
-  const t = (text) => translate(language, text);
-  return layout(`${t('Guruh uchun taklif so‘rash')} — UniStay`, `
-    <section class="page-head"><div class="wrap">
-      <p class="eyebrow">${t('Ta’lim va biznes sayohatlari')}</p>
-      <h1>${t('Guruh uchun taklif so‘rash')}</h1>
-      <p>${t('O‘qituvchilar, guruh rahbarlari va ta’lim muassasalari uchun. Qatnashchilar soni va taxminiy sanani yuboring, dastur va narxni siz bilan kelishamiz.')}</p>
-    </div></section>
-    <section class="wrap narrow inside">
-      <article class="form-card">
-        ${sent ? `<p class="notice" role="status">${icon('check')} ${t('So‘rovingiz qabul qilindi. Tez orada siz bilan bog‘lanamiz.')}</p>
-          <a class="button button--primary" href="${localizedPath('/?tur=education#turpaketlar', language)}">${t('Dasturlarga qaytish')} ${icon('arrow')}</a>`
-          : groupRequestForm({ tours, values, error, language, today })}
-      </article>
-    </section>
-  `, { language, current: '/guruh-sorovi' });
 }
 
 export function lookupPage({ error, code, language = 'uz' } = {}) {

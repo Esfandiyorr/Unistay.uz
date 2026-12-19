@@ -247,20 +247,14 @@ const bookingForm = $('[data-booking-form]');
 if (bookingForm) {
   const count = bookingForm.elements.namedItem('people');
   const total = $('[data-total]', bookingForm);
-  const departure = $('[data-departure-select]', bookingForm);
   const separator = { uz: '\u00A0', en: ',', de: '.' }[root.lang] ?? '\u00A0';
   const update = () => {
-    if (departure) {
-      const remaining = Number(departure.selectedOptions[0]?.dataset.remaining ?? 20);
-      count.max = String(Math.max(1, Math.min(20, remaining)));
-    }
     const people = count.valueAsNumber;
     const amount = Number(bookingForm.dataset.price) * (bookingForm.dataset.perPerson === '1' ? people : 1);
     total.textContent = Number.isInteger(people) && people >= 1 && people <= Number(count.max)
       ? `${String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, separator)} ${bookingForm.dataset.currency}` : '—';
   };
   count.addEventListener('input', update);
-  departure?.addEventListener('change', update);
   update();
 }
 
@@ -319,29 +313,6 @@ for (const input of $$('input[type=file][data-preview]')) {
     }
   });
 }
-for (const input of $$('input[type=file][data-preview-list]')) {
-  const list = document.getElementById(input.dataset.previewList);
-  let urls = [];
-  input.addEventListener('change', () => {
-    urls.forEach((url) => URL.revokeObjectURL(url));
-    urls = [];
-    list.replaceChildren();
-    const files = Array.from(input.files);
-    const tooMany = files.length > 3;
-    const tooBig = files.find((file) => file.size > 5242880);
-    input.setCustomValidity(tooMany ? '3 tagacha surat tanlang.' : tooBig ? `${tooBig.name}: 5 MB dan katta.` : '');
-    input.reportValidity();
-    files.slice(0, 3).forEach((file) => {
-      const url = URL.createObjectURL(file);
-      urls.push(url);
-      const image = document.createElement('img');
-      image.src = url;
-      image.alt = file.name;
-      list.append(image);
-    });
-  });
-}
-
 // ---------- Admin helpers ----------
 const priceMode = $('[data-price-mode]');
 if (priceMode) {
@@ -390,11 +361,8 @@ if (formError) {
 const adminNotice = $('[data-admin-notice]');
 if (adminNotice) {
   const text = $('[data-booking-notice]', adminNotice);
-  const inbox = $('[data-booking-inbox]', adminNotice);
   let latest;
-  let latestGroup;
   let newBooking = false;
-  let newGroup = false;
   let busy = false;
   const check = async () => {
     if (document.hidden || busy) return;
@@ -404,22 +372,14 @@ if (adminNotice) {
       if (!response.ok) return;
       const counts = await response.json();
       if (latest !== undefined && counts.latest > latest) newBooking = true;
-      if (latestGroup !== undefined && counts.latestGroup > latestGroup) newGroup = true;
       latest = Math.max(latest ?? 0, counts.latest);
-      latestGroup = Math.max(latestGroup ?? 0, counts.latestGroup);
-      const parts = [
+      const message = [
         newBooking ? 'Yangi bron keldi!' : '',
-        newGroup ? 'Yangi guruh so‘rovi keldi!' : '',
         counts.pending ? `${counts.pending} ta bron tasdiq kutmoqda.` : '',
-        counts.groups ? `${counts.groups} ta yangi guruh so‘rovi.` : '',
-        counts.reviews ? `${counts.reviews} ta fikr tasdiq kutmoqda.` : '',
-      ].filter(Boolean);
-      const message = parts.join(' ');
+      ].filter(Boolean).join(' ');
       if (text.textContent !== message) text.textContent = message;
-      inbox.href = newGroup && !newBooking ? '/admin?bolim=guruhlar' : counts.pending || newBooking ? '/admin?bolim=bronlar'
-        : counts.groups ? '/admin?bolim=guruhlar' : '/admin?bolim=fikrlar';
       adminNotice.hidden = !message;
-      adminNotice.classList.toggle('is-new', newBooking || newGroup);
+      adminNotice.classList.toggle('is-new', newBooking);
     } catch {
       // Keep the current notice during a temporary connection interruption.
     } finally {
