@@ -1,7 +1,20 @@
 // Files the admin uploads in the “Bosh sahifa” section. Each slot keeps one file.
+// `min` is the smallest sharp size and the best shape. `fit` tells the admin page how the site
+// uses the picture: `fill` covers the screen unless that would cut away too much (then it is
+// shown whole), `cover` always fills its place and trims the edges.
+const WIDE_HINT = 'Ekranni to‘liq qoplashi uchun keng rasm eng yaxshisi: 2560×1160 px (kamida 1920×870). 16:9 rasm ham bo‘ladi, faqat tepa va pastidan biroz kesiladi. Asosiy narsani o‘rtaga joylang.';
+const sectionBackground = (name) => ({
+  kind: 'image', label: `${name} foni`, min: '1920x870', fit: 'fill',
+  hint: `Yuqori menyuda «${name}» bosilganda bosh ekranda chiqadi. ${WIDE_HINT}`,
+});
+const sectionBanner = (name) => ({
+  kind: 'image', label: `${name} kichik banneri`, min: '2400x600', fit: 'cover',
+  hint: `Pastdagi katalogda «${name}» sarlavhasi ortidagi uzun ingichka rasm. Yuklanmasa, «${name} foni» ishlatiladi. Tavsiya: 2400×600 px (4:1). Asosiy narsani o‘rtaga joylang: telefonda chetlari kesiladi.`,
+});
+
 export const homeMediaSlots = {
   intro: {
-    kind: 'image', label: 'Kirish rasmi',
+    kind: 'image', label: 'Kirish rasmi', min: '1920x1080', fit: 'cover',
     hint: 'Saytga kirganda «Sayohatga tayyormisiz?» yozuvi ostida butun ekranni to‘ldiradi, chetlari biroz kesilishi mumkin. Samolyot ichidan, illyuminator orqali olingan rasm. Tavsiya: 1920×1080 px yoki kattaroq, 16:9.',
   },
   music: {
@@ -9,13 +22,17 @@ export const homeMediaSlots = {
     hint: 'Yuklangach, bosh sahifada musiqa tugmasi chiqadi. Musiqa mijoz «Ha, boshladik!» yoki musiqa tugmasini bosganda boshlanadi. MP3, 16 MB gacha.',
   },
   hero: {
-    kind: 'image', label: 'Reklama uchun umumiy fon',
-    hint: 'Turpaketning va bo‘limning o‘z rasmi bo‘lmasa, slayderda shu rasm chiqadi. Tavsiya: 1920×1080 px yoki kattaroq, 16:9.',
+    kind: 'image', label: 'Reklama uchun umumiy fon', min: '1920x870', fit: 'fill',
+    hint: `Turpaketning va bo‘limning o‘z rasmi bo‘lmasa, slayderda shu rasm chiqadi. ${WIDE_HINT}`,
   },
-  bg_domestic: { kind: 'image', label: 'Ichki turizm foni', hint: 'Yuqori menyuda shu bo‘lim bosilganda slayderda to‘liq ko‘rinadi, katalogda bo‘lim sarlavhasi foni ham bo‘ladi. Tavsiya: 1920×1080 px yoki kattaroq, 16:9.' },
-  bg_international: { kind: 'image', label: 'Tashqi turizm foni', hint: 'Yuqori menyuda shu bo‘lim bosilganda slayderda to‘liq ko‘rinadi, katalogda bo‘lim sarlavhasi foni ham bo‘ladi. Tavsiya: 1920×1080 px yoki kattaroq, 16:9.' },
-  bg_guide: { kind: 'image', label: 'Gid xizmati foni', hint: 'Yuqori menyuda shu bo‘lim bosilganda slayderda to‘liq ko‘rinadi, katalogda bo‘lim sarlavhasi foni ham bo‘ladi. Tavsiya: 1920×1080 px yoki kattaroq, 16:9.' },
-  bg_education: { kind: 'image', label: 'Ta’lim va biznes foni', hint: 'Yuqori menyuda shu bo‘lim bosilganda slayderda to‘liq ko‘rinadi, katalogda bo‘lim sarlavhasi foni ham bo‘ladi. Tavsiya: 1920×1080 px yoki kattaroq, 16:9.' },
+  bg_domestic: sectionBackground('Ichki turizm'),
+  banner_domestic: sectionBanner('Ichki turizm'),
+  bg_international: sectionBackground('Tashqi turizm'),
+  banner_international: sectionBanner('Tashqi turizm'),
+  bg_guide: sectionBackground('Gid xizmati'),
+  banner_guide: sectionBanner('Gid xizmati'),
+  bg_education: sectionBackground('Ta’lim va biznes'),
+  banner_education: sectionBanner('Ta’lim va biznes'),
 };
 
 export const MEDIA_PATH = /^\/media\/[a-f0-9-]{36}\.(?:jpg|png|webp|mp3)$/;

@@ -204,9 +204,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--green-3); outlin
 .hero-layer { overflow: hidden; opacity: 0; transition: opacity 1.2s ease; }
 .hero-layer.is-visible { opacity: 1; }
 .hero-layer:not(.has-image) { display: none; }
-/* Photos are shown whole and unscaled: a sharp copy fitted inside, on a blurred copy that fills the edges. */
+/* Photos fill their place; site.js shows a much narrower photo whole (.is-whole) on its blurred copy. */
 .hero-fill, .tour-hero-fill { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(28px) brightness(0.62) saturate(1.1); transform: scale(1.12); }
-.hero-photo, .tour-hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.hero-photo, .tour-hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero-photo.is-whole, .tour-hero-photo.is-whole { object-fit: contain; }
 .hero-shade { background: linear-gradient(90deg, rgb(4 20 13 / 48%) 0%, rgb(4 20 13 / 10%) 40%, transparent 62%), linear-gradient(0deg, rgb(4 20 13 / 68%) 0%, rgb(4 20 13 / 16%) 22%, transparent 38%); }
 .hero-body { position: relative; display: grid; gap: 24px; align-items: end; padding-bottom: 104px; }
 .hero--single .hero-body { padding-bottom: 64px; }
@@ -378,7 +379,7 @@ a.contact-card:hover { background: rgb(255 255 255 / 13%); }
 .place-tip p { color: var(--ink); font-size: 0.92rem; }
 
 /* ---------- Tour page ---------- */
-.tour-hero { position: relative; display: flex; align-items: flex-end; min-height: 420px; height: 58svh; overflow: hidden; color: #fff; background: linear-gradient(150deg, var(--green) 10%, var(--green-3) 100%); }
+.tour-hero { position: relative; display: flex; align-items: flex-end; min-height: 420px; height: 72svh; overflow: hidden; color: #fff; background: linear-gradient(150deg, var(--green) 10%, var(--green-3) 100%); }
 .tour-hero-body { position: relative; display: grid; gap: 14px; justify-items: start; padding-block: 28px; }
 .tour-hero h1 { font: 400 clamp(2.3rem, 6.5vw, 4.4rem)/1.02 var(--serif); text-shadow: 0 6px 40px rgb(0 0 0 / 35%); }
 .back-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; opacity: 0.9; }

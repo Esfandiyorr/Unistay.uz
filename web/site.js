@@ -2,6 +2,17 @@ const root = document.documentElement;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
+// Background photos fill their place. When filling would cut away more than about a third of
+// the photo (a square or upright picture on a wide screen), it is shown whole instead, with
+// the blurred copy behind it filling the sides.
+const MAX_TRIM = 0.35;
+function fitPhoto(photo) {
+  const { width, height } = photo.getBoundingClientRect();
+  if (!photo.naturalWidth || !width || !height) return;
+  const picture = photo.naturalWidth / photo.naturalHeight;
+  const place = width / height;
+  photo.classList.toggle('is-whole', 1 - Math.min(picture, place) / Math.max(picture, place) > MAX_TRIM);
+}
 
 // ---------- Music ----------
 const music = $('[data-music]');
@@ -82,6 +93,7 @@ if (hero) {
     const [fill, photo] = $$('img', next);
     const reveal = () => {
       next.classList.add('has-image', 'is-visible');
+      fitPhoto(photo);
       current.classList.remove('is-visible');
       front = 1 - front;
     };
@@ -196,6 +208,20 @@ if (hero) {
     preload(slides[1 % slides.length]?.dataset.background);
     if (pauseButton && paused) setPaused(true);
   }
+}
+
+// ---------- Photo fitting ----------
+{
+  const photos = () => $$('.hero-photo, .tour-hero-photo');
+  for (const photo of photos()) {
+    photo.addEventListener('load', () => fitPhoto(photo));
+    if (photo.complete) fitPhoto(photo);
+  }
+  let frame = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => photos().forEach(fitPhoto));
+  });
 }
 
 // ---------- Welcome screen ----------
@@ -373,15 +399,22 @@ for (const note of $$('[data-size-for]')) {
       return;
     }
     const size = `${width}×${height} px`;
-    const ratio = (width / height) / (minWidth / minHeight);
+    const picture = width / height;
+    const target = minWidth / minHeight;
+    // The share of the photo cut away to fill a place of the recommended shape.
+    const trim = 1 - Math.min(picture, target) / Math.max(picture, target);
+    const edges = picture < target ? 'tepa va pastidan' : 'ikki yonidan';
+    const shape = `${minWidth}×${minHeight} kabi shaklda`;
     let message = `${size} — yaxshi, tiniq ko‘rinadi.`;
     let warn = false;
     if (width < minWidth || height < minHeight) {
       message = `${size} — rasm kichik, ekranda xira ko‘rinadi. Kamida ${minWidth}×${minHeight} px yuklang.`;
       warn = true;
-    } else if (ratio < 0.92 || ratio > 1.08) {
-      message = `${size} — shakli tavsiyadan farq qiladi (${minWidth}:${minHeight} nisbat yaxshiroq), chetlarida bo‘sh joy qolishi mumkin.`;
+    } else if (trim > 0.08) {
       warn = true;
+      if (note.dataset.fit !== 'fill') message = `${size} — shakli tavsiyadan farq qiladi, ${edges} kesiladi. ${shape} yuklash yaxshiroq.`;
+      else if (trim <= MAX_TRIM) message = `${size} — ekranni to‘ldiradi, ${edges} biroz kesiladi. Hech narsa kesilmasligi uchun ${shape} yuklang.`;
+      else message = `${size} — ekran uchun juda ${picture < target ? 'tor: ikki yonida' : 'keng: tepa va pastida'} xira joy qoladi. ${shape} yuklang.`;
     }
     note.textContent = message;
     note.className = `image-size ${warn ? 'image-size--warn' : 'image-size--ok'}`;

@@ -293,7 +293,7 @@ function catalogSection(tours, category, media, language) {
       href="${escapeHtml(localizedPath(`/?tur=${key}#turpaketlar`, language))}">${icon(categoryIcons[key])}<span>${t(title)}</span></a>`).join('');
   const panels = Object.keys(categoryNames).map((key) => {
     const matches = tours.filter((tour) => tour.category === key);
-    const background = media[`bg_${key}`];
+    const background = media[`banner_${key}`] || media[`bg_${key}`];
     return `<div class="tab-panel" role="tabpanel" id="panel-${key}" aria-labelledby="tab-${key}" data-panel="${key}" ${key === category ? '' : 'hidden'}>
       <div class="panel-row${key === 'education' ? ' panel-row--cta' : ''}">
         <div class="panel-intro${background ? ' panel-intro--photo' : ''}">
