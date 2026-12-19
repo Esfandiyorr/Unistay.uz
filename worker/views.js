@@ -23,7 +23,7 @@ const categoryCopy = {
 };
 export const statusNames = { pending: 'Tasdiq kutilmoqda', confirmed: 'Tasdiqlangan', cancelled: 'Bekor qilingan' };
 const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
-const ASSET_VERSION = 'unistay-3';
+const ASSET_VERSION = 'unistay-4';
 
 export const readableDate = (value, language) => {
   const [year, month, day] = value.split('-');
@@ -72,7 +72,7 @@ export function layout(title, body, {
     <a href="${escapeHtml(localizedPath(current, key))}" lang="${key}" hreflang="${key}" data-language="${key}"
       aria-label="${label}" ${key === language ? 'aria-current="true"' : ''}>${key.toUpperCase()}</a>`).join('');
   const nav = admin ? '' : `<nav aria-label="${t('Asosiy menyu')}" class="main-nav">
-      ${Object.entries(categoryNav).map(([key, label]) => `<a href="${escapeHtml(href(`/?tur=${key}#turpaketlar`))}" data-tab-link="${key}">${icon(categoryIcons[key])}<span>${t(label)}</span></a>`).join('')}
+      ${Object.entries(categoryNav).map(([key, label]) => `<a href="${escapeHtml(href(`/?tur=${key}`))}" data-tab-link="${key}">${icon(categoryIcons[key])}<span>${t(label)}</span></a>`).join('')}
       <a href="${escapeHtml(href('/#aloqa'))}">${icon('phone')}<span>${t('Aloqa')}</span></a>
     </nav>`;
   return `<!doctype html>
@@ -156,65 +156,98 @@ function tourCard(tour, language) {
   </article>`;
 }
 
-function slide(tour, index, media, language) {
+// A photo shown whole: a sharp copy fitted inside, on a blurred copy that fills the edges.
+function fittedPhoto(src, className, { priority = false } = {}) {
+  const source = src ? `src="${escapeHtml(src)}"` : '';
+  return `<img class="${className}-fill" ${source} alt="" aria-hidden="true"><img class="${className}-photo" ${source} alt=""${priority ? ' fetchpriority="high"' : ''}>`;
+}
+
+const tourBackground = (tour, media) => tour.background || media[`bg_${tour.category}`] || media.hero || tour.image || '';
+
+// The slider has one set of slides for the advertised tours and one per section. The header
+// links switch sets, so each section shows its own picture and tours.
+function heroSets(tours, featured) {
+  const sets = [['all', featured.length ? featured.map((tour) => ({ tour })) : [{ welcome: true }]]];
+  for (const key of Object.keys(categoryNames)) {
+    const own = tours.filter((tour) => tour.category === key);
+    const ordered = [...own.filter((tour) => tour.featured), ...own.filter((tour) => !tour.featured)].slice(0, 8);
+    sets.push([key, [{ category: key }, ...ordered.map((tour) => ({ tour }))]]);
+  }
+  return sets;
+}
+
+function slide(item, { set, index, active, media, language }) {
   const t = (text) => translate(language, text);
-  const background = tour.background || media.hero || tour.image || media[`bg_${tour.category}`] || '';
-  return `<article class="slide" data-slide data-background="${escapeHtml(background)}" ${index ? 'hidden' : ''}
-      aria-roledescription="${t('slayd')}" aria-label="${index + 1}: ${escapeHtml(tour.title)}">
-    <p class="slide-kicker">${icon(categoryIcons[tour.category])} ${t(categoryNames[tour.category])}${tour.illustration && (tour.background || tour.image) ? ` · ${t('Illyustratsiya')}` : ''}</p>
+  const attributes = `data-slide data-set="${set}" data-index="${index}" ${active ? '' : 'hidden'} aria-roledescription="${t('slayd')}"`;
+  if (item.welcome) {
+    return `<article class="slide" ${attributes} data-background="${escapeHtml(media.hero || '')}" aria-label="UniStay">
+      <p class="slide-kicker">UniStay · TerDU</p>
+      <h2 class="slide-title">${t('Sayohatni biz bilan boshlang')}</h2>
+      <a class="button button--accent button--lg" href="#turpaketlar">${t('Yo‘nalishlar')} ${icon('down')}</a>
+    </article>`;
+  }
+  if (item.category) {
+    const key = item.category;
+    return `<article class="slide" ${attributes} data-background="${escapeHtml(media[`bg_${key}`] || media.hero || '')}" aria-label="${t(categoryNames[key])}">
+      <p class="slide-kicker">${icon(categoryIcons[key])} UniStay · TerDU</p>
+      <h2 class="slide-title">${t(categoryNames[key])}</h2>
+      <p class="slide-text">${t(categoryCopy[key])}</p>
+      <a class="button button--accent button--lg" href="#turpaketlar">${t('Turpaketlarni ko‘rish')} ${icon('down')}</a>
+    </article>`;
+  }
+  const { tour } = item;
+  const background = tourBackground(tour, media);
+  const price = priceParts(tour, language);
+  return `<article class="slide" ${attributes} data-background="${escapeHtml(background)}" aria-label="${escapeHtml(tour.title)}">
+    <p class="slide-kicker">${icon(categoryIcons[tour.category])} ${t(categoryNames[tour.category])}${tour.illustration && background ? ` · ${t('Illyustratsiya')}` : ''}</p>
     <h2 class="slide-title">${escapeHtml(tour.title)}</h2>
     <ul class="slide-facts">
       <li>${icon('pin')}${escapeHtml(tour.location)}</li>
       <li>${icon('calendar')}${duration(tour.days, language)}</li>
-      <li>${icon('wallet')}${priceParts(tour, language).amount}${tour.price_mode === 'request' ? '' : ` <small>· ${priceParts(tour, language).unit}</small>`}</li>
+      <li>${icon('wallet')}${price.amount}${price.unit ? ` <small>· ${price.unit}</small>` : ''}</li>
     </ul>
     <a class="button button--accent button--lg" href="${tourHref(tour, language)}">${t('Turni ko‘rish')} ${icon('arrow')}</a>
   </article>`;
 }
 
-function heroSlider(slides, media, language) {
+function heroSlider(tours, featured, initialSet, media, language) {
   const t = (text) => translate(language, text);
-  if (!slides.length) {
-    return `<section class="hero hero--empty" aria-labelledby="hero-title">
-      ${media.hero ? `<img class="hero-layer is-visible" src="${escapeHtml(media.hero)}" alt="" fetchpriority="high">` : ''}
-      <div class="hero-shade"></div>
-      <div class="wrap hero-body"><div class="slide">
-        <p class="slide-kicker">UniStay · TerDU</p>
-        <h1 class="slide-title" id="hero-title">${t('Sayohatni biz bilan boshlang')}</h1>
-        <a class="button button--accent button--lg" href="#turpaketlar">${t('Yo‘nalishlar')} ${icon('down')}</a>
-      </div></div>
-    </section>`;
-  }
-  const first = slides[0];
-  const firstBackground = first.background || media.hero || first.image || media[`bg_${first.category}`] || '';
-  return `<section class="hero" data-hero aria-roledescription="${t('karusel')}" aria-label="${t('Reklama: tanlangan turpaketlar')}">
+  const sets = heroSets(tours, featured);
+  const current = sets.some(([set]) => set === initialSet) ? initialSet : 'all';
+  let counter = 0;
+  const items = sets.flatMap(([set, list]) => list.map((item, position) => ({ item, set, position, index: counter++ })));
+  const visible = items.filter(({ set }) => set === current);
+  const first = items.find(({ set }) => set === current);
+  const firstBackground = first.item.tour ? tourBackground(first.item.tour, media) : first.item.category
+    ? media[`bg_${first.item.category}`] || media.hero || '' : media.hero || '';
+  return `<section class="hero${visible.length < 2 ? ' hero--single' : ''}" data-hero data-set="${current}" aria-roledescription="${t('karusel')}" aria-label="${t('Reklama: tanlangan turpaketlar')}">
     <h1 class="visually-hidden">UniStay — ${t('TerDU qoshidagi turfirma')}</h1>
     <div class="hero-backdrop" aria-hidden="true">
-      <img class="hero-layer is-visible" data-layer ${firstBackground ? `src="${escapeHtml(firstBackground)}"` : ''} alt="" fetchpriority="high">
-      <img class="hero-layer" data-layer alt="">
+      <div class="hero-layer${firstBackground ? ' has-image is-visible' : ''}" data-layer>${fittedPhoto(firstBackground, 'hero', { priority: true })}</div>
+      <div class="hero-layer" data-layer>${fittedPhoto('', 'hero')}</div>
     </div>
     <div class="hero-shade"></div>
     <div class="wrap hero-body">
-      <div class="hero-slides" aria-live="polite">${slides.map((tour, index) => slide(tour, index, media, language)).join('')}</div>
-      ${slides.length > 1 ? `<div class="hero-rail" data-rail>
-        ${slides.map((tour, index) => `<button type="button" class="rail-card" data-goto="${index}" ${index ? '' : 'aria-current="true"'} aria-label="${index + 1}: ${escapeHtml(tour.title)}">
+      <div class="hero-slides" aria-live="polite">${items.map(({ item, set, index }) => slide(item, { set, index, active: index === first.index, media, language })).join('')}</div>
+      <div class="hero-rail" data-rail>
+        ${items.filter(({ item }) => item.tour).map(({ item: { tour }, set, index }) => `<button type="button" class="rail-card" data-goto="${index}" data-set="${set}" ${set === current ? '' : 'hidden'} aria-label="${escapeHtml(tour.title)}">
           ${imageOrPlaceholder(tour.image || tour.background, { category: tour.category, width: 400, height: 520 })}
           <span class="rail-card-text"><strong>${escapeHtml(tour.title)}</strong><small>${escapeHtml(tour.location)}</small></span>
         </button>`).join('')}
-      </div>` : ''}
+      </div>
     </div>
-    ${slides.length > 1 ? `<div class="wrap hero-controls">
+    <div class="wrap hero-controls">
       <div class="hero-dots" role="group" aria-label="${t('Slaydni tanlash')}">
-        ${slides.map((tour, index) => `<button type="button" class="hero-dot" data-goto="${index}" ${index ? '' : 'aria-current="true"'} aria-label="${t('Slayd')} ${index + 1}: ${escapeHtml(tour.title)}"><span></span></button>`).join('')}
+        ${items.map(({ set, index, position }) => `<button type="button" class="hero-dot" data-goto="${index}" data-set="${set}" ${set === current ? '' : 'hidden'} ${index === first.index ? 'aria-current="true"' : ''} aria-label="${t('Slayd')} ${position + 1}"><span></span></button>`).join('')}
       </div>
       <div class="hero-buttons">
-        <span class="hero-counter" data-counter>1 / ${slides.length}</span>
+        <span class="hero-counter" data-counter>1 / ${visible.length}</span>
         <button type="button" class="round-button" data-prev aria-label="${t('Oldingi slayd')}">${icon('prev')}</button>
         <button type="button" class="round-button" data-pause aria-pressed="false" aria-label="${t('Avtomatik almashishni to‘xtatish')}" data-label-pause="${t('Avtomatik almashishni to‘xtatish')}" data-label-play="${t('Avtomatik almashishni davom ettirish')}">${icon('pause', 'icon-pause')}${icon('play', 'icon-play')}</button>
         <button type="button" class="round-button" data-next aria-label="${t('Keyingi slayd')}">${icon('next')}</button>
       </div>
       <div class="hero-progress" aria-hidden="true"><span data-progress></span></div>
-    </div>` : ''}
+    </div>
   </section>`;
 }
 
@@ -308,12 +341,12 @@ function contactSection(language, { sent = false, values = {}, error } = {}) {
   </section>`;
 }
 
-export function home(tours, { category, media, slides, contactState = {}, language = 'uz' }) {
+export function home(tours, { category, heroSet = 'all', media, slides, contactState = {}, language = 'uz' }) {
   const t = (text) => translate(language, text);
   const current = category === 'domestic' ? '/' : `/?tur=${category}`;
   return layout(t('UniStay — TerDU qoshidagi turfirma'), `
     ${intro(media, language)}
-    ${heroSlider(slides, media, language)}
+    ${heroSlider(tours, slides, heroSet, media, language)}
     ${catalogSection(tours, category, media, language)}
     ${contactSection(language, contactState)}
     ${musicButton(media, language)}
@@ -424,7 +457,7 @@ export function tourDetail(tour, {
   const request = tour.price_mode === 'request';
   return layout(`${tour.title} — UniStay`, `
     <section class="tour-hero">
-      ${banner ? `<img class="tour-hero-image" src="${escapeHtml(banner)}" alt="" fetchpriority="high">` : ''}
+      ${banner ? fittedPhoto(banner, 'tour-hero', { priority: true }) : ''}
       <div class="hero-shade"></div>
       <div class="wrap tour-hero-body">
         <a class="back-link" href="${escapeHtml(localizedPath(`/?tur=${tour.category}#turpaketlar`, language))}">${icon('back')} ${t(categoryNames[tour.category])}</a>

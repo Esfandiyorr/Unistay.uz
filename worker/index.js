@@ -307,7 +307,9 @@ async function homePage(db, url, language, contactState, status = 200) {
   const tours = rows.map((tour) => localizeTour(tour, language));
   const featured = tours.filter((tour) => tour.featured);
   const slides = (featured.length ? featured : tours).slice(0, 8);
-  return html(home(tours, { category, media, slides, contactState, language }), status);
+  // A section chosen in the header opens the slider on that section's picture and tours.
+  const heroSet = inEnum(categoryNames, requested) ? requested : 'all';
+  return html(home(tours, { category, heroSet, media, slides, contactState, language }), status);
 }
 
 async function saveMessage(db, url, form, language) {

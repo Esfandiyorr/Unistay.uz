@@ -2,7 +2,7 @@
 export const homeMediaSlots = {
   intro: {
     kind: 'image', label: 'Kirish rasmi',
-    hint: 'Saytga kirganda «Sayohatga tayyormisiz?» yozuvi ostida chiqadi. Samolyot ichidan, illyuminator orqali olingan rasm. Tavsiya: 1920×1080 px.',
+    hint: 'Saytga kirganda «Sayohatga tayyormisiz?» yozuvi ostida butun ekranni to‘ldiradi, chetlari biroz kesilishi mumkin. Samolyot ichidan, illyuminator orqali olingan rasm. Tavsiya: 1920×1080 px yoki kattaroq, 16:9.',
   },
   music: {
     kind: 'audio', label: 'Musiqa (MP3)',
@@ -10,12 +10,12 @@ export const homeMediaSlots = {
   },
   hero: {
     kind: 'image', label: 'Reklama uchun umumiy fon',
-    hint: 'Turpaketning reklama rasmi bo‘lmasa, slayderda shu rasm chiqadi. Tavsiya: 1920×1080 px.',
+    hint: 'Turpaketning va bo‘limning o‘z rasmi bo‘lmasa, slayderda shu rasm chiqadi. Tavsiya: 1920×1080 px yoki kattaroq, 16:9.',
   },
-  bg_domestic: { kind: 'image', label: 'Ichki turizm foni', hint: 'Bo‘lim kartochkasi va bo‘sh slayd foni. Tavsiya: 1920×1080 px.' },
-  bg_international: { kind: 'image', label: 'Tashqi turizm foni', hint: 'Bo‘lim kartochkasi va bo‘sh slayd foni. Tavsiya: 1920×1080 px.' },
-  bg_guide: { kind: 'image', label: 'Gid xizmati foni', hint: 'Bo‘lim kartochkasi va bo‘sh slayd foni. Tavsiya: 1920×1080 px.' },
-  bg_education: { kind: 'image', label: 'Ta’lim va biznes foni', hint: 'Bo‘lim kartochkasi va bo‘sh slayd foni. Tavsiya: 1920×1080 px.' },
+  bg_domestic: { kind: 'image', label: 'Ichki turizm foni', hint: 'Yuqori menyuda shu bo‘lim bosilganda slayderda to‘liq ko‘rinadi, katalogda bo‘lim sarlavhasi foni ham bo‘ladi. Tavsiya: 1920×1080 px yoki kattaroq, 16:9.' },
+  bg_international: { kind: 'image', label: 'Tashqi turizm foni', hint: 'Yuqori menyuda shu bo‘lim bosilganda slayderda to‘liq ko‘rinadi, katalogda bo‘lim sarlavhasi foni ham bo‘ladi. Tavsiya: 1920×1080 px yoki kattaroq, 16:9.' },
+  bg_guide: { kind: 'image', label: 'Gid xizmati foni', hint: 'Yuqori menyuda shu bo‘lim bosilganda slayderda to‘liq ko‘rinadi, katalogda bo‘lim sarlavhasi foni ham bo‘ladi. Tavsiya: 1920×1080 px yoki kattaroq, 16:9.' },
+  bg_education: { kind: 'image', label: 'Ta’lim va biznes foni', hint: 'Yuqori menyuda shu bo‘lim bosilganda slayderda to‘liq ko‘rinadi, katalogda bo‘lim sarlavhasi foni ham bo‘ladi. Tavsiya: 1920×1080 px yoki kattaroq, 16:9.' },
 };
 
 export const MEDIA_PATH = /^\/media\/[a-f0-9-]{36}\.(?:jpg|png|webp|mp3)$/;

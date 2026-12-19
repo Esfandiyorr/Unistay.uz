@@ -201,13 +201,19 @@ input:focus, select:focus, textarea:focus { border-color: var(--green-3); outlin
     linear-gradient(150deg, var(--green) 10%, var(--green-3) 100%);
 }
 .hero-backdrop, .hero-layer, .hero-shade { position: absolute; inset: 0; }
-.hero-layer { width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s ease; transform: scale(1.06); }
-.hero-layer.is-visible { opacity: 1; animation: ken-burns 12s ease-out forwards; }
-.hero-layer:not([src]) { display: none; }
-@keyframes ken-burns { from { transform: scale(1.08); } to { transform: scale(1); } }
-.hero-shade { background: linear-gradient(90deg, rgb(4 20 13 / 78%) 0%, rgb(4 20 13 / 35%) 55%, rgb(4 20 13 / 10%) 100%), linear-gradient(0deg, rgb(4 20 13 / 80%) 0%, transparent 55%); }
+.hero-layer { overflow: hidden; opacity: 0; transition: opacity 1.2s ease; }
+.hero-layer.is-visible { opacity: 1; }
+.hero-layer:not(.has-image) { display: none; }
+/* Photos are shown whole and unscaled: a sharp copy fitted inside, on a blurred copy that fills the edges. */
+.hero-fill, .tour-hero-fill { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(28px) brightness(0.62) saturate(1.1); transform: scale(1.12); }
+.hero-photo, .tour-hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.hero-shade { background: linear-gradient(90deg, rgb(4 20 13 / 48%) 0%, rgb(4 20 13 / 10%) 40%, transparent 62%), linear-gradient(0deg, rgb(4 20 13 / 68%) 0%, rgb(4 20 13 / 16%) 22%, transparent 38%); }
 .hero-body { position: relative; display: grid; gap: 24px; align-items: end; padding-bottom: 104px; }
-.hero--empty .hero-body { padding-bottom: 64px; }
+.hero--single .hero-body { padding-bottom: 64px; }
+.hero--single .hero-controls { display: none; }
+.hero-slides { display: grid; }
+.hero-slides > .slide { grid-area: 1 / 1; align-self: end; }
+.slide.is-behind { visibility: hidden; pointer-events: none; }
 .slide { display: grid; justify-items: start; gap: 16px; max-width: 640px; }
 .slide.is-active > * { animation: rise 0.7s cubic-bezier(.2,.7,.2,1) both; }
 .slide.is-active > :nth-child(2) { animation-delay: 0.06s; }
@@ -217,6 +223,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--green-3); outlin
 .slide-kicker { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgb(255 255 255 / 12%); backdrop-filter: blur(8px); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.04em; }
 .slide-kicker .icon { color: #ffb48f; }
 .slide-title { font: 400 clamp(2.5rem, 7.5vw, 5.4rem)/1 var(--serif); text-shadow: 0 6px 40px rgb(0 0 0 / 35%); overflow-wrap: anywhere; }
+.slide-text { max-width: 520px; font-size: 1.06rem; text-shadow: 0 2px 18px rgb(0 0 0 / 55%); }
 .slide-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .slide-facts li { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 12px; background: rgb(255 255 255 / 12%); border: 1px solid rgb(255 255 255 / 16%); backdrop-filter: blur(8px); font-weight: 600; font-size: 0.95rem; }
 .slide-facts small { font-weight: 400; opacity: 0.85; }
@@ -259,6 +266,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--green-3); outlin
 .music-bars i { display: none; }
 @keyframes ring { from { transform: scale(0.9); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
 .intro-on .music-toggle { display: none; }
+/* Upright screens (phones, tablets): the whole photo sits on top in its 16:9 shape and the
+   text follows right under it on the blurred fill, so no empty band is left between them. */
+@media (max-aspect-ratio: 1/1) {
+  .hero, .tour-hero { height: auto; min-height: 0; padding-top: 56.25%; }
+  .hero-photo, .tour-hero-photo { inset: 0 0 auto; height: auto; aspect-ratio: 16 / 9; }
+  .hero-shade { top: calc(100vw * 9 / 16 - 2px); background: linear-gradient(180deg, rgb(4 20 13 / 28%), rgb(4 20 13 / 60%) 40%, rgb(4 20 13 / 70%)); }
+  .hero-body { padding-top: 22px; }
+}
 @media (max-width: 899px) {
   .music-toggle { top: calc(var(--header-h) + 12px); bottom: auto; right: 12px; width: 46px; height: 46px; }
   .music-toggle .icon { width: 20px; height: 20px; }
@@ -359,7 +374,6 @@ a.contact-card:hover { background: rgb(255 255 255 / 13%); }
 
 /* ---------- Tour page ---------- */
 .tour-hero { position: relative; display: flex; align-items: flex-end; min-height: 420px; height: 58svh; overflow: hidden; color: #fff; background: linear-gradient(150deg, var(--green) 10%, var(--green-3) 100%); }
-.tour-hero-image { position: absolute; inset: 0; width: 100%; height: 100%; animation: ken-burns 14s ease-out both; }
 .tour-hero-body { position: relative; display: grid; gap: 14px; justify-items: start; padding-block: 28px; }
 .tour-hero h1 { font: 400 clamp(2.3rem, 6.5vw, 4.4rem)/1.02 var(--serif); text-shadow: 0 6px 40px rgb(0 0 0 / 35%); }
 .back-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; opacity: 0.9; }
@@ -530,6 +544,11 @@ a.contact-card:hover { background: rgb(255 255 255 / 13%); }
 .image-preview--audio audio { width: 100%; }
 .media-slot .image-preview { aspect-ratio: 16 / 9; }
 .media-slot .image-preview--audio { aspect-ratio: auto; }
+.image-preview--background img, .media-slot .image-preview img { object-fit: contain; }
+.image-size:empty { display: none; }
+.image-size { display: block; padding: 8px 10px; border-radius: 10px; font-size: 0.84rem; font-weight: 600; }
+.image-size.image-size--ok { background: var(--green-soft); color: var(--green); }
+.image-size.image-size--warn { background: #fff4e5; color: #8a4b00; }
 .image-controls { display: grid; gap: 8px; align-content: start; }
 .image-controls small { color: var(--muted); }
 .file-button { position: relative; display: inline-flex; flex-direction: row; align-items: center; gap: 8px; justify-self: start; padding: 10px 16px; border: 1.5px dashed var(--green-3); border-radius: 12px; background: var(--green-soft); color: var(--green); font-weight: 700; cursor: pointer; max-width: 100%; }

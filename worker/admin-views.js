@@ -104,7 +104,11 @@ function area(label, name, values, { limit, required = false, help, rows = 3 } =
   </label>`;
 }
 
-function imageField({ name, label, current, size, hint, category }) {
+// Under each preview the page shows the photo's size and warns when it is too small or not
+// the recommended shape (site.js reads data-min).
+const sizeNote = (previewId, min) => `<small class="image-size" data-size-for="${previewId}" data-min="${min}" aria-live="polite"></small>`;
+
+function imageField({ name, label, current, size, min, hint, category }) {
   const previewId = `preview-${name}`;
   return `<div class="image-field">
     <div class="image-preview image-preview--${name}">
@@ -117,6 +121,7 @@ function imageField({ name, label, current, size, hint, category }) {
       <label class="file-button">${icon('upload')} <span>${current ? 'Rasmni almashtirish' : 'Rasm tanlash'}</span>
         <input type="file" name="${name}" accept="image/jpeg,image/png,image/webp" data-preview="${previewId}" data-max="5242880">
       </label>
+      ${sizeNote(previewId, min)}
       ${current ? `<label class="checkbox"><input type="checkbox" name="remove_${name}"> Rasmni olib tashlash</label>` : ''}
     </div>
   </div>`;
@@ -134,8 +139,8 @@ export function adminTourForm({ tour, values, translations, error, counts, notic
       <section class="admin-panel editor">
         <h2>${icon('image')} Rasmlar</h2>
         <div class="image-fields">
-          ${imageField({ name: 'photo', label: 'Kartochka rasmi', current: tour?.image, size: '1200×800 px', hint: 'Katalog kartochkasi va slayder yonidagi kichik kartochkada ko‘rinadi.', category: values.category })}
-          ${imageField({ name: 'background', label: 'Reklama / orqa fon rasmi', current: tour?.background, size: '1920×1080 px', hint: 'Bosh sahifa slayderida shu tur tanlanganda butun ekran foni bo‘ladi va tur sahifasining tepasida chiqadi.', category: values.category })}
+          ${imageField({ name: 'photo', label: 'Kartochka rasmi', current: tour?.image, size: '1200×800 px (3:2)', min: '1200x800', hint: 'Katalog kartochkasi va slayder yonidagi kichik kartochkada ko‘rinadi.', category: values.category })}
+          ${imageField({ name: 'background', label: 'Reklama / orqa fon rasmi', current: tour?.background, size: '1920×1080 px (16:9), eng yaxshisi 2560×1440 px', min: '1920x1080', hint: 'Bosh sahifa slayderida shu tur tanlanganda butun ekran foni bo‘ladi va tur sahifasining tepasida chiqadi. Rasm kesilmasdan to‘liq ko‘rinadi.', category: values.category })}
         </div>
         <label class="checkbox"><input type="checkbox" name="illustration" ${checked(values.illustration)}> Rasm haqiqiy surat emas, illyustratsiya («Illyustratsiya» belgisi chiqadi)</label>
       </section>
@@ -263,7 +268,7 @@ export function adminBookings(bookings, { page, hasNext, notice, error, counts }
 
 export function adminHomeMedia(media, { notice, error, counts, featured }) {
   return adminShell('Bosh sahifa', 'bosh', `
-    <p class="admin-lead">${icon('star')}<span>Reklama slayderida <b>${featured}</b> ta turpaket. Slayderdagi har bir turpaketning foni — uning «Reklama / orqa fon rasmi». Uni <a href="/admin?bolim=turlar">turpaketni tahrirlash</a> sahifasida yuklaysiz.</span></p>
+    <p class="admin-lead">${icon('star')}<span>Bosh ekran slayderida <b>${featured}</b> ta tanlangan turpaket. Yuqori menyuda bo‘lim bosilganda slayder faqat shu bo‘lim foni va turpaketlarini ko‘rsatadi. Turpaketning o‘z «Reklama / orqa fon rasmi» bo‘lsa (<a href="/admin?bolim=turlar">turpaketni tahrirlash</a>), uning slaydida o‘sha rasm chiqadi.</span></p>
     <div class="media-grid">
       ${Object.entries(homeMediaSlots).map(([slot, info]) => {
         const current = media[slot];
@@ -276,6 +281,7 @@ export function adminHomeMedia(media, { notice, error, counts, featured }) {
               : current ? `<img id="${previewId}" src="${escapeHtml(current)}" alt="${info.label}">`
                 : `<img id="${previewId}" alt="${info.label}" hidden><span class="photo-placeholder" data-placeholder-for="${previewId}">${icon('image')}<small>Rasm yuklanmagan</small></span>`}
           </div>
+          ${audio ? '' : sizeNote(previewId, '1920x1080')}
           <p class="fine-print">${info.hint}</p>
           <label class="file-button">${icon('upload')} <span>${current ? 'Almashtirish' : 'Fayl tanlash'}</span>
             <input type="file" name="file" required accept="${audio ? 'audio/mpeg,.mp3' : 'image/jpeg,image/png,image/webp'}" data-preview="${previewId}" data-max="${audio ? 16777216 : 5242880}">

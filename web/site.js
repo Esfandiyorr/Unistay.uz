@@ -36,18 +36,21 @@ if (music && musicToggle) {
 }
 
 // ---------- Hero slider ----------
+// One set of slides for the advertised tours and one per section; the header links switch sets.
 const hero = $('[data-hero]');
 let slider;
 if (hero) {
-  const slides = $$('[data-slide]', hero);
+  const allSlides = $$('[data-slide]', hero);
+  const allDots = $$('.hero-dot', hero);
+  const allCards = $$('.rail-card', hero);
   const layers = $$('[data-layer]', hero);
-  const dots = $$('.hero-dot', hero);
-  const railCards = $$('.rail-card', hero);
   const counter = $('[data-counter]', hero);
   const progress = $('[data-progress]', hero);
   const pauseButton = $('[data-pause]', hero);
   const rail = $('[data-rail]', hero);
   const DELAY = 10000;
+  let set = hero.dataset.set;
+  let slides = [];
   let index = 0;
   let front = 0;
   let timer;
@@ -67,40 +70,64 @@ if (hero) {
     timer = window.setTimeout(() => show(index + 1), DELAY);
     restartProgress();
   };
+  // Each layer holds the photo twice: whole and sharp, and blurred behind it to fill the edges.
   const setBackground = (src) => {
     const current = layers[front];
     if (!src) {
       layers.forEach((layer) => layer.classList.remove('is-visible'));
       return;
     }
-    if (current.getAttribute('src') === src && current.classList.contains('is-visible')) return;
+    if (current.dataset.src === src && current.classList.contains('is-visible')) return;
     const next = layers[1 - front];
+    const [fill, photo] = $$('img', next);
     const reveal = () => {
-      next.classList.add('is-visible');
+      next.classList.add('has-image', 'is-visible');
       current.classList.remove('is-visible');
       front = 1 - front;
     };
-    next.onload = reveal;
-    next.onerror = reveal;
-    next.src = src;
-    if (next.complete && next.naturalWidth) { next.onload = null; reveal(); }
+    next.dataset.src = src;
+    photo.onload = reveal;
+    photo.onerror = reveal;
+    fill.src = src;
+    photo.src = src;
+    if (photo.complete && photo.naturalWidth) { photo.onload = null; reveal(); }
   };
-  function show(target, { focus = false } = {}) {
-    index = (target + slides.length) % slides.length;
-    slides.forEach((slide, i) => {
-      slide.hidden = i !== index;
-      slide.classList.toggle('is-active', i === index);
+  if (layers[0]) layers[0].dataset.src = $('img', layers[0])?.getAttribute('src') ?? '';
+
+  function useSet(name) {
+    set = name;
+    hero.dataset.set = name;
+    slides = allSlides.filter((slide) => slide.dataset.set === name);
+    allSlides.forEach((slide) => {
+      if (slide.dataset.set !== name) {
+        slide.hidden = true;
+        slide.classList.remove('is-active', 'is-behind');
+      }
     });
-    [...dots, ...railCards].forEach((button) => {
-      if (Number(button.dataset.goto) === index) button.setAttribute('aria-current', 'true');
+    [...allDots, ...allCards].forEach((button) => { button.hidden = button.dataset.set !== name; });
+    hero.classList.toggle('hero--single', slides.length < 2);
+    if (rail) rail.scrollLeft = 0;
+  }
+  function show(target, { focus = false } = {}) {
+    if (!slides.length) return;
+    index = (target + slides.length) % slides.length;
+    const active = slides[index];
+    // The section's slides share one place, so the hero keeps its height as they change.
+    slides.forEach((slide, i) => {
+      slide.hidden = false;
+      slide.classList.toggle('is-active', i === index);
+      slide.classList.toggle('is-behind', i !== index);
+    });
+    [...allDots, ...allCards].forEach((button) => {
+      if (button.dataset.goto === active.dataset.index) button.setAttribute('aria-current', 'true');
       else button.removeAttribute('aria-current');
     });
     if (counter) counter.textContent = `${index + 1} / ${slides.length}`;
-    setBackground(slides[index].dataset.background);
+    setBackground(active.dataset.background);
     preload(slides[(index + 1) % slides.length].dataset.background);
-    const card = railCards[index];
+    const card = allCards.find((item) => item.dataset.goto === active.dataset.index);
     if (card && rail) rail.scrollTo({ left: card.offsetLeft - rail.offsetLeft - 8, behavior: reducedMotion ? 'auto' : 'smooth' });
-    if (focus) slides[index].querySelector('a')?.focus({ preventScroll: true });
+    if (focus) active.querySelector('a')?.focus({ preventScroll: true });
     schedule();
   }
   const setPaused = (value) => {
@@ -116,7 +143,10 @@ if (hero) {
     } else schedule();
   };
 
-  $$('[data-goto]', hero).forEach((button) => button.addEventListener('click', () => show(Number(button.dataset.goto))));
+  $$('[data-goto]', hero).forEach((button) => button.addEventListener('click', () => {
+    const position = slides.findIndex((slide) => slide.dataset.index === button.dataset.goto);
+    if (position >= 0) show(position);
+  }));
   $('[data-prev]', hero)?.addEventListener('click', () => show(index - 1));
   $('[data-next]', hero)?.addEventListener('click', () => show(index + 1));
   pauseButton?.addEventListener('click', () => setPaused(!paused));
@@ -142,11 +172,24 @@ if (hero) {
   }, { passive: true });
   document.addEventListener('visibilitychange', () => (document.hidden ? window.clearTimeout(timer) : schedule()));
 
+  useSet(set);
+  index = Math.max(0, slides.findIndex((slide) => !slide.hidden));
+  slides.forEach((slide, i) => {
+    slide.hidden = false;
+    slide.classList.toggle('is-behind', i !== index);
+  });
   slider = {
     start() {
       if (started) return;
       started = true;
       setPaused(paused);
+    },
+    // Opens the slides of a section (or the advertised tours) at its first slide.
+    open(name) {
+      const target = allSlides.some((slide) => slide.dataset.set === name) ? name : 'all';
+      if (target === set) return;
+      useSet(target);
+      show(0);
     },
   };
   if (slides.length) {
@@ -210,12 +253,14 @@ if (tabs.length) {
       link.href = url.href;
     });
   };
-  const select = (selected, href, { focus = false, scroll = false } = {}) => {
+  const select = (selected, href, { focus = false, toHero = false } = {}) => {
     apply(selected, { focus });
+    slider?.open(selected);
     const url = new URL(href, window.location.href);
     url.searchParams.delete('yuborildi');
     window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-    if (scroll) $('#turpaketlar')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    // A header link shows the section's picture at the top of the page.
+    if (toHero) window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
   };
   tabs.forEach((tab, position) => {
     tab.addEventListener('click', (event) => {
@@ -235,7 +280,7 @@ if (tabs.length) {
     link.addEventListener('click', (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
       event.preventDefault();
-      select(link.dataset.tabLink, link.href, { scroll: true });
+      select(link.dataset.tabLink, link.href, { toHero: true });
     });
   });
   const initial = new URLSearchParams(window.location.search).get('tur');
@@ -312,6 +357,39 @@ for (const input of $$('input[type=file][data-preview]')) {
       if (placeholder) placeholder.hidden = Boolean(original);
     }
   });
+}
+// ---------- Image size notes ----------
+// A photo looks sharp only when it has enough pixels for the screen, so the admin sees each
+// picture's size and a warning when it is too small or far from the recommended shape.
+for (const note of $$('[data-size-for]')) {
+  const image = document.getElementById(note.dataset.sizeFor);
+  if (!image) continue;
+  const [minWidth, minHeight] = note.dataset.min.split('x').map(Number);
+  const update = () => {
+    const { naturalWidth: width, naturalHeight: height } = image;
+    if (image.hidden || !image.getAttribute('src') || !width) {
+      note.textContent = '';
+      note.className = 'image-size';
+      return;
+    }
+    const size = `${width}×${height} px`;
+    const ratio = (width / height) / (minWidth / minHeight);
+    let message = `${size} — yaxshi, tiniq ko‘rinadi.`;
+    let warn = false;
+    if (width < minWidth || height < minHeight) {
+      message = `${size} — rasm kichik, ekranda xira ko‘rinadi. Kamida ${minWidth}×${minHeight} px yuklang.`;
+      warn = true;
+    } else if (ratio < 0.92 || ratio > 1.08) {
+      message = `${size} — shakli tavsiyadan farq qiladi (${minWidth}:${minHeight} nisbat yaxshiroq), chetlarida bo‘sh joy qolishi mumkin.`;
+      warn = true;
+    }
+    note.textContent = message;
+    note.className = `image-size ${warn ? 'image-size--warn' : 'image-size--ok'}`;
+  };
+  image.addEventListener('load', update);
+  image.addEventListener('error', update);
+  new MutationObserver(update).observe(image, { attributes: true, attributeFilter: ['src', 'hidden'] });
+  if (image.complete) update();
 }
 // ---------- Admin helpers ----------
 const priceMode = $('[data-price-mode]');
